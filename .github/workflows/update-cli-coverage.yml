@@ -234,9 +234,14 @@ jobs:
     if: github.repository == 'kernel/kernel-go-sdk'
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    # A release runs on a tag, so a Kernel federation rule cannot pin the ref.
+    # It pins this environment instead, which only main and release tags may use.
+    environment: cli-coverage
     permissions:
       contents: read
-      # The model credentials step exchanges the job's OIDC token for short-lived model credentials.
+      # The model credentials step exchanges the job's OIDC token for short-lived
+      # model credentials, and the CLI exchanges it for a short-lived Kernel
+      # access token.
       id-token: write
     outputs:
       changed: ${{ steps.snapshot.outputs.changed }}
@@ -345,11 +350,16 @@ jobs:
           PI_PREFERRED_MODEL: ${{ vars.PI_PREFERRED_MODEL }}
           PI_SKIP_VERSION_CHECK: '1'
           PI_TELEMETRY: '0'
-          KERNEL_API_KEY: ${{ secrets.KERNEL_API_KEY }}
+          # The ID of a Kernel federation rule that accepts this job. It is an
+          # identifier, not a credential. The CLI the agent builds reads it and
+          # holds no stored key; its tokens last five minutes and reach one
+          # scratch project.
+          KERNEL_FEDERATION_RULE_ID: ${{ vars.KERNEL_FEDERATION_RULE_ID_CLI_COVERAGE }}
           TRIGGER: "${{ github.event_name }} ${{ inputs.pr_number && format('(PR #{0})', inputs.pr_number) || '' }}"
           BRANCH_PREFIX: cli-coverage-update
         run: |
           : "${PI_PREFERRED_MODEL:?Set the PI_PREFERRED_MODEL organization variable}"
+          : "${KERNEL_FEDERATION_RULE_ID:?Set the KERNEL_FEDERATION_RULE_ID_CLI_COVERAGE repository variable}"
           mkdir -p "$RUNNER_TEMP/cli-scratch"
           pi --print --no-session --approve \
             --model "$PI_PREFERRED_MODEL" --thinking max \
@@ -465,7 +475,8 @@ jobs:
 
           ## Step 7: Test Your Changes (ALWAYS DO THIS)
           After implementing, build the CLI and smoke test the new commands/flags you just added against the real API.
-          The KERNEL_API_KEY environment variable is available for authentication.
+          The CLI authenticates on its own through workload identity federation: KERNEL_FEDERATION_RULE_ID is set and there is no API key. Do not set KERNEL_API_KEY and do not run kernel login.
+          The credential reaches one empty scratch project. It cannot manage API keys, deploy or invoke apps, or use organization-level commands (projects, organization limits, audit log export). If a command you added needs one of those, do not smoke test it; say so under limitations in the report. A 401 or 403 from one of those commands is not a bug in your change.
 
           Keep every smoke-test artifact outside the checkout: write binaries, command output, JSON responses, and logs under $RUNNER_TEMP/cli-scratch, never under /tmp/kernel-cli.
 
