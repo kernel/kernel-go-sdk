@@ -19,8 +19,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A release runs on its tag. The Kernel federation rule the smoke tests use
+  # accepts this workflow on main only, so a release starts the workflow again
+  # on main and does nothing else. The run on main reads the newest tag.
+  redispatch:
+    if: github.repository == 'kernel/kernel-go-sdk' && github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Run this workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-cli-coverage.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   prefetch:
-    if: github.repository == 'kernel/kernel-go-sdk'
+    if: github.repository == 'kernel/kernel-go-sdk' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -234,14 +249,9 @@ jobs:
     if: github.repository == 'kernel/kernel-go-sdk'
     runs-on: ubuntu-latest
     timeout-minutes: 55
-    # A release runs on a tag, so a Kernel federation rule cannot pin the ref.
-    # It pins this environment instead, which only main and release tags may use.
-    environment: cli-coverage
     permissions:
       contents: read
-      # The model credentials step exchanges the job's OIDC token for short-lived
-      # model credentials, and the CLI exchanges it for a short-lived Kernel
-      # access token.
+      # The job's OIDC token is exchanged for short-lived model credentials and a short-lived Kernel access token.
       id-token: write
     outputs:
       changed: ${{ steps.snapshot.outputs.changed }}
@@ -350,10 +360,10 @@ jobs:
           PI_PREFERRED_MODEL: ${{ vars.PI_PREFERRED_MODEL }}
           PI_SKIP_VERSION_CHECK: '1'
           PI_TELEMETRY: '0'
-          # The ID of a Kernel federation rule that accepts this job. It is an
-          # identifier, not a credential. The CLI the agent builds reads it and
-          # holds no stored key; its tokens last five minutes and reach one
-          # scratch project.
+          # The ID of the Kernel federation rule that accepts this workflow
+          # dispatched on main. It is an identifier, not a credential. The CLI
+          # the agent builds holds no stored key; its tokens last five minutes
+          # and reach one scratch project.
           KERNEL_FEDERATION_RULE_ID: ${{ vars.KERNEL_FEDERATION_RULE_ID_CLI_COVERAGE }}
           TRIGGER: "${{ github.event_name }} ${{ inputs.pr_number && format('(PR #{0})', inputs.pr_number) || '' }}"
           BRANCH_PREFIX: cli-coverage-update
