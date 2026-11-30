@@ -5,7 +5,7 @@
 
 ### Features
 
-* chore(stlc): seal custom-code tracking files ([085fb20](https://github.com/kernel/kernel-go-sdk/commit/085fb20eeb424a273358e32deb212a99746cdc5d))
+* Add an optional `domain` to Kernel credential vault items, used to show the site on collection pages and link previews ([085fb20](https://github.com/kernel/kernel-go-sdk/commit/085fb20eeb424a273358e32deb212a99746cdc5d))
 
 ## [0.155.0](https://github.com/kernel/kernel-go-sdk/compare/v0.154.0...v0.155.0) (2026-11-25)
 
