@@ -75,7 +75,11 @@ func NewBrowserService(opts ...option.RequestOption) (r BrowserService) {
 	return
 }
 
-// Create a new browser session from within an action.
+// Create a new browser session from within an action. Returns 409 with code
+// `profile_storage_unavailable` if the requested profile is stored in the
+// organization's own storage bucket and that storage is paused or Kernel can't
+// reach it, or the object there doesn't start with a profile archive's header or
+// is larger than 4 GiB.
 func (r *BrowserService) New(ctx context.Context, body BrowserNewParams, opts ...option.RequestOption) (res *BrowserNewResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "browsers"
@@ -95,7 +99,11 @@ func (r *BrowserService) Get(ctx context.Context, idOrName string, query Browser
 	return res, err
 }
 
-// Update a browser session.
+// Update a browser session. Loading a profile returns 409 with code
+// `profile_storage_unavailable` if the profile is stored in the organization's own
+// storage bucket and that storage is paused or Kernel can't reach it, or the
+// object there doesn't start with a profile archive's header or is larger than 4
+// GiB.
 func (r *BrowserService) Update(ctx context.Context, idOrName string, body BrowserUpdateParams, opts ...option.RequestOption) (res *BrowserUpdateResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if idOrName == "" {
@@ -225,6 +233,12 @@ func (r *BrowserService) Repl(ctx context.Context, idOrName string, body Browser
 // released or reacquired after the request was made (browser_lease_changed), or
 // when the browser is briefly unable to accept a save (browser_busy), in which
 // case the request can be retried.
+//
+// Profiles stored in the organization's own storage bucket can't be saved from a
+// running browser: this returns 400 with code `unsupported_profile_storage`. Their
+// changes are saved at the end of a session that loaded them with save_changes
+// enabled. Saving to a new profile that would be stored there returns the same
+// 400, or 409 with code `profile_storage_unavailable` if that storage is paused.
 func (r *BrowserService) SaveProfile(ctx context.Context, idOrName string, body BrowserSaveProfileParams, opts ...option.RequestOption) (res *Profile, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if idOrName == "" {
