@@ -140,6 +140,9 @@ test('dispatch inputs reach scripts only through env and are validated', () => {
   const prInfo = step('prefetch', 'Get PR info for manual dispatch');
   assert.match(prInfo, /PR_NUMBER_INPUT: \$\{\{ inputs\.pr_number \}\}\n/);
   assert.match(prInfo, /\[\[ ! "\$PR_NUMBER_INPUT" =~ \^\[0-9\]\+\$ \]\][\s\S]*exit 1/);
+  const sdkVersion = step('prefetch', 'Get SDK version info');
+  assert.match(sdkVersion, /RELEASE_TAG: \$\{\{ inputs\.release_tag \}\}\n/);
+  assert.match(sdkVersion, /\[\[ -n "\$RELEASE_TAG" && ! "\$RELEASE_TAG" =~ \^v\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$ \]\][\s\S]*exit 1/);
   assert.ok(jobTexts.generate.includes('needs: prefetch\n'));
 });
 
@@ -150,7 +153,10 @@ test('a release only starts the workflow again on main', () => {
     workflow,
     /\n  redispatch:\n    if: github\.repository == 'kernel\/kernel-go-sdk' && github\.event_name == 'release'\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    permissions:\n      actions: write\n    steps:\n/,
   );
-  assert.match(jobTexts.redispatch, /gh workflow run update-cli-coverage\.yml --repo "\$GITHUB_REPOSITORY" --ref main\n/);
+  // The dispatched run audits the released tag, not whatever main points at.
+  assert.match(jobTexts.redispatch, /RELEASE_TAG: \$\{\{ github\.event\.release\.tag_name \}\}\n/);
+  assert.match(jobTexts.redispatch, /gh workflow run update-cli-coverage\.yml --repo "\$GITHUB_REPOSITORY" --ref main -f release_tag="\$RELEASE_TAG"\n/);
+  assert.match(workflow, /\n          ref: \$\{\{ inputs\.release_tag \|\| steps\.pr-info\.outputs\.merge_sha \|\| github\.sha \}\}\n/);
   assert.doesNotMatch(jobTexts.redispatch, /\bsecrets\b|\bvars\b|id-token/);
 });
 

@@ -10,6 +10,10 @@ on:
         description: 'PR number to use for context (leave empty to use most recent merged PR)'
         required: false
         type: string
+      release_tag:
+        description: 'Release tag to audit, such as v1.2.3. Set by the release run; leave empty for a manual dispatch.'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -21,7 +25,7 @@ concurrency:
 jobs:
   # A release runs on its tag. The Kernel federation rule the smoke tests use
   # accepts this workflow on main only, so a release starts the workflow again
-  # on main and does nothing else. The run on main reads the newest tag.
+  # on main, names the released tag, and does nothing else.
   redispatch:
     if: github.repository == 'kernel/kernel-go-sdk' && github.event_name == 'release'
     runs-on: ubuntu-latest
@@ -32,7 +36,8 @@ jobs:
       - name: Run this workflow on main
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run update-cli-coverage.yml --repo "$GITHUB_REPOSITORY" --ref main
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh workflow run update-cli-coverage.yml --repo "$GITHUB_REPOSITORY" --ref main -f release_tag="$RELEASE_TAG"
 
   prefetch:
     if: github.repository == 'kernel/kernel-go-sdk' && github.event_name == 'workflow_dispatch'
@@ -42,7 +47,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      sha: ${{ steps.pr-info.outputs.merge_sha || github.sha }}
+      sha: ${{ steps.sdk-version.outputs.sha }}
       version: ${{ steps.sdk-version.outputs.version }}
       module: ${{ steps.sdk-version.outputs.module }}
       author: ${{ steps.sdk-version.outputs.author }}
@@ -61,7 +66,7 @@ jobs:
 
       - name: Get PR info for manual dispatch
         id: pr-info
-        if: github.event_name == 'workflow_dispatch'
+        if: inputs.release_tag == ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER_INPUT: ${{ inputs.pr_number }}
@@ -106,8 +111,8 @@ jobs:
           persist-credentials: false
           # The SDK diff starts at CLI main's version, which can be several tags back.
           fetch-depth: 0
-          # For manual dispatch with a specific PR, checkout the merge commit
-          ref: ${{ steps.pr-info.outputs.merge_sha || github.sha }}
+          # A release run checks out its tag; a manual dispatch checks out the PR's merge commit
+          ref: ${{ inputs.release_tag || steps.pr-info.outputs.merge_sha || github.sha }}
 
       - name: Checkout context encryption certificate
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -125,8 +130,14 @@ jobs:
       - name: Get SDK version info
         id: sdk-version
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          if [[ -n "$RELEASE_TAG" && ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::release_tag must look like v1.2.3."
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
+
           # Use the published release, else the latest tag, else the commit SHA
           LATEST_TAG=${RELEASE_TAG:-$(git describe --tags --abbrev=0 2>/dev/null || echo "")}
           if [ -n "$LATEST_TAG" ]; then
@@ -143,11 +154,11 @@ jobs:
           echo "module=$MODULE_PATH" >> $GITHUB_OUTPUT
           echo "SDK module: $MODULE_PATH"
           
-          # Determine the commit author (from PR info for manual dispatch, or from push event)
+          # Determine the commit author (from PR info when a PR was looked up)
           if [ -n "${{ steps.pr-info.outputs.pr_author }}" ]; then
             echo "author=${{ steps.pr-info.outputs.pr_author }}" >> $GITHUB_OUTPUT
           else
-            echo "author=${{ github.event.head_commit.author.username || github.actor }}" >> $GITHUB_OUTPUT
+            echo "author=${{ github.actor }}" >> $GITHUB_OUTPUT
           fi
 
       - name: Compute SDK diff since CLI main's version
@@ -365,7 +376,7 @@ jobs:
           # the agent builds holds no stored key; its tokens last five minutes
           # and reach one scratch project.
           KERNEL_FEDERATION_RULE_ID: ${{ vars.KERNEL_FEDERATION_RULE_ID_CLI_COVERAGE }}
-          TRIGGER: "${{ github.event_name }} ${{ inputs.pr_number && format('(PR #{0})', inputs.pr_number) || '' }}"
+          TRIGGER: "${{ github.event_name }} ${{ inputs.release_tag && format('(release {0})', inputs.release_tag) || inputs.pr_number && format('(PR #{0})', inputs.pr_number) || '' }}"
           BRANCH_PREFIX: cli-coverage-update
         run: |
           : "${PI_PREFERRED_MODEL:?Set the PI_PREFERRED_MODEL organization variable}"
