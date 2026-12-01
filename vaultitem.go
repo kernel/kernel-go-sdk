@@ -2744,6 +2744,8 @@ type CredentialVaultItemSpecUnion struct {
 	// Any of "kernel", "1password", "managed_auth".
 	Provider    string `json:"provider"`
 	Description string `json:"description"`
+	// This field is from variant [KernelCredentialVaultItemSpec].
+	Domain string `json:"domain"`
 	// This field is from variant [OnePasswordCredentialVaultItemSpec].
 	Requests OnePasswordCredentialVaultItemSpecRequests `json:"requests"`
 	// This field is from variant [OnePasswordCredentialVaultItemSpec].
@@ -2756,6 +2758,7 @@ type CredentialVaultItemSpecUnion struct {
 		Fields               respjson.Field
 		Provider             respjson.Field
 		Description          respjson.Field
+		Domain               respjson.Field
 		Requests             respjson.Field
 		AccessTokenExpiresAt respjson.Field
 		Account              respjson.Field
@@ -2873,6 +2876,14 @@ func (u CredentialVaultItemSpecInputUnionParam) GetFields() []CredentialVaultFie
 }
 
 // Returns a pointer to the underlying variant's property, if present.
+func (u CredentialVaultItemSpecInputUnionParam) GetDomain() *string {
+	if vt := u.OfKernel; vt != nil && vt.Domain.Valid() {
+		return &vt.Domain.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
 func (u CredentialVaultItemSpecInputUnionParam) GetAccessRequestID() *string {
 	if vt := u.Of1password; vt != nil && vt.AccessRequestID.Valid() {
 		return &vt.AccessRequestID.Value
@@ -2980,6 +2991,12 @@ type CredentialVaultItemSpecUpdateParam struct {
 	// as sign-in credentials. An empty string clears it. Display text only, not an
 	// enforced destination policy. The server also enforces a 16 KiB UTF-8 byte limit.
 	Description param.Opt[string] `json:"description,omitzero"`
+	// Hostname of the site this login is for, such as rippling.com. Collection pages
+	// and link previews show the site's icon and domain. Setting it also puts the
+	// domain in the collection link's query string (/collect?d=<domain>#token=...),
+	// where anyone with the link can read it without the token. An empty string clears
+	// it. Display text only, not an enforced destination policy.
+	Domain param.Opt[string] `json:"domain,omitzero"`
 	// Field definitions to append, with the same defaults as creation. Set their
 	// values in `fields` in the same update. Names must be unique after removals; at
 	// most 32 fields may result. A required totp or passkey field needs a value in
@@ -3649,11 +3666,15 @@ type KernelCredentialVaultItemSpec struct {
 	// suffixes such as sign-in credentials. Display text only, not an enforced
 	// destination policy.
 	Description string `json:"description"`
+	// Hostname of the site this login is for, shown on collection pages and link
+	// previews. Display text only, not an enforced destination policy.
+	Domain string `json:"domain"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Fields      respjson.Field
 		Provider    respjson.Field
 		Description respjson.Field
+		Domain      respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -3689,6 +3710,12 @@ type KernelCredentialVaultItemSpecInputParam struct {
 	// append sign-in, login, credentials, or task instructions. This is display text,
 	// not an enforced destination policy. At most 16 KiB in UTF-8 bytes.
 	Description param.Opt[string] `json:"description,omitzero"`
+	// Hostname of the site this login is for, such as rippling.com, without a scheme
+	// or path. Collection pages and link previews show the site's icon and domain.
+	// Setting it also puts the domain in the collection link's query string
+	// (/collect?d=<domain>#token=...), where anyone with the link can read it without
+	// the token. Display text only, not an enforced destination policy.
+	Domain param.Opt[string] `json:"domain,omitzero"`
 	paramObj
 }
 
@@ -7458,6 +7485,8 @@ type VaultItemUnionSpec struct {
 	Fields      []CredentialVaultFieldDefinition `json:"fields"`
 	Description string                           `json:"description"`
 	// This field is from variant [CredentialVaultItemSpecUnion].
+	Domain string `json:"domain"`
+	// This field is from variant [CredentialVaultItemSpecUnion].
 	Requests OnePasswordCredentialVaultItemSpecRequests `json:"requests"`
 	// This field is from variant [CredentialVaultItemSpecUnion].
 	AccessTokenExpiresAt time.Time `json:"access_token_expires_at"`
@@ -7497,6 +7526,7 @@ type VaultItemUnionSpec struct {
 		CardMode             respjson.Field
 		Fields               respjson.Field
 		Description          respjson.Field
+		Domain               respjson.Field
 		Requests             respjson.Field
 		AccessTokenExpiresAt respjson.Field
 		Account              respjson.Field
@@ -8658,6 +8688,8 @@ type VaultItemOperationResponseUnionSpec struct {
 	Fields      []CredentialVaultFieldDefinition `json:"fields"`
 	Description string                           `json:"description"`
 	// This field is from variant [CredentialVaultItemSpecUnion].
+	Domain string `json:"domain"`
+	// This field is from variant [CredentialVaultItemSpecUnion].
 	Requests OnePasswordCredentialVaultItemSpecRequests `json:"requests"`
 	// This field is from variant [CredentialVaultItemSpecUnion].
 	AccessTokenExpiresAt time.Time `json:"access_token_expires_at"`
@@ -8697,6 +8729,7 @@ type VaultItemOperationResponseUnionSpec struct {
 		CardMode             respjson.Field
 		Fields               respjson.Field
 		Description          respjson.Field
+		Domain               respjson.Field
 		Requests             respjson.Field
 		AccessTokenExpiresAt respjson.Field
 		Account              respjson.Field
