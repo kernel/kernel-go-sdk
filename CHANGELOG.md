@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.157.0](https://github.com/kernel/kernel-go-sdk/compare/v0.156.0...v0.157.0) (2026-12-01)
+
+
+### Features
+
+* Allow browser location overrides on macOS ([a631158](https://github.com/kernel/kernel-go-sdk/commit/a6311580091a75f86713df87b2ddae6980431432))
+* Answer 409 when a profile's storage in the customer's bucket can't be used ([f5d4c2b](https://github.com/kernel/kernel-go-sdk/commit/f5d4c2b96e1db6d6f19cc4d1f31421ae7ac696c3))
+
 ## [0.156.0](https://github.com/kernel/kernel-go-sdk/compare/v0.155.0...v0.156.0) (2026-11-30)
 
 

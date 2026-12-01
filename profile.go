@@ -40,7 +40,9 @@ func NewProfileService(opts ...option.RequestOption) (r ProfileService) {
 }
 
 // Create a browser profile that can be used to load state into future browser
-// sessions.
+// sessions. Returns 409 with code `profile_storage_unavailable` if the profile
+// would be stored in the organization's own storage bucket and that storage is
+// paused.
 func (r *ProfileService) New(ctx context.Context, body ProfileNewParams, opts ...option.RequestOption) (res *Profile, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "profiles"
@@ -118,6 +120,12 @@ func (r *ProfileService) Delete(ctx context.Context, idOrName string, opts ...op
 // returned as zstd-compressed tar archives, while legacy profiles remain JSON. Set
 // `format=tar` to decompress current profiles during download; legacy profiles
 // remain JSON.
+//
+// Returns 409 with code `profile_storage_unavailable` if the profile is stored in
+// the organization's own storage bucket and that storage is paused or Kernel can't
+// reach it, or the object there doesn't start with a profile archive's header or
+// is larger than 512 MiB. With `format=tar`, it also returns 409 if the archive
+// can't be decompressed; without it, the archive is returned as stored.
 func (r *ProfileService) Download(ctx context.Context, idOrName string, query ProfileDownloadParams, opts ...option.RequestOption) (res *http.Response, err error) {
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithHeader("Accept", "application/octet-stream")}, opts...)
