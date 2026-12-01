@@ -140,21 +140,38 @@ test('dispatch inputs reach scripts only through env and are validated', () => {
   const prInfo = step('prefetch', 'Get PR info for manual dispatch');
   assert.match(prInfo, /PR_NUMBER_INPUT: \$\{\{ inputs\.pr_number \}\}\n/);
   assert.match(prInfo, /\[\[ ! "\$PR_NUMBER_INPUT" =~ \^\[0-9\]\+\$ \]\][\s\S]*exit 1/);
+  const sdkVersion = step('prefetch', 'Get SDK version info');
+  assert.match(sdkVersion, /RELEASE_TAG: \$\{\{ inputs\.release_tag \}\}\n/);
+  assert.match(sdkVersion, /\[\[ -n "\$RELEASE_TAG" && ! "\$RELEASE_TAG" =~ \^v\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$ \]\][\s\S]*exit 1/);
   assert.ok(jobTexts.generate.includes('needs: prefetch\n'));
+});
+
+test('a release only starts the workflow again on main', () => {
+  // The Kernel federation rule accepts this workflow on main, not on a tag, so
+  // everything that needs a credential runs in the dispatched run.
+  assert.match(
+    workflow,
+    /\n  redispatch:\n    if: github\.repository == 'kernel\/kernel-go-sdk' && github\.event_name == 'release'\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    permissions:\n      actions: write\n    steps:\n/,
+  );
+  // The dispatched run audits the released tag, not whatever main points at.
+  assert.match(jobTexts.redispatch, /RELEASE_TAG: \$\{\{ github\.event\.release\.tag_name \}\}\n/);
+  assert.match(jobTexts.redispatch, /gh workflow run update-cli-coverage\.yml --repo "\$GITHUB_REPOSITORY" --ref main -f release_tag="\$RELEASE_TAG"\n/);
+  assert.match(workflow, /\n          ref: \$\{\{ inputs\.release_tag \|\| steps\.pr-info\.outputs\.merge_sha \|\| github\.sha \}\}\n/);
+  assert.doesNotMatch(jobTexts.redispatch, /\bsecrets\b|\bvars\b|id-token/);
 });
 
 test('credentialed steps only run in the production SDK repository', () => {
   // The staging mirror shares this file and must not publish unreleased SDK versions.
-  assert.match(workflow, /\n  prefetch:\n    if: github\.repository == 'kernel\/kernel-go-sdk'\n/);
+  assert.match(workflow, /\n  prefetch:\n    if: github\.repository == 'kernel\/kernel-go-sdk' && github\.event_name == 'workflow_dispatch'\n/);
   assert.match(workflow, /\n  generate:\n    needs: prefetch\n    if: github\.repository == 'kernel\/kernel-go-sdk'\n/);
 });
 
 test('the Pi job references no secrets other than the ones Pi uses', () => {
   // Every secret a job references is loaded into the runner at job start, and
-  // Pi could read it from runner memory with passwordless sudo. Pi uses the
-  // Kernel API key for its smoke tests and gets model access from federated
-  // credentials, not secrets. The context key only decrypts the context Pi
-  // reads in plaintext anyway.
+  // Pi could read it from runner memory with passwordless sudo. Pi gets Kernel
+  // access for its smoke tests and model access from federated credentials,
+  // not secrets. The context key only decrypts the context Pi reads in
+  // plaintext anyway.
   const piJobs = Object.keys(jobTexts).filter((name) => /^\s*pi --print\b/m.test(jobTexts[name]));
   assert.deepEqual(piJobs, ['generate']);
   const referenced = (text) => [...text.matchAll(/\bsecrets\b(?:\.([\w-]+))?/g)].map((match) => match[1] ?? '<all>');
@@ -162,7 +179,7 @@ test('the Pi job references no secrets other than the ones Pi uses', () => {
   for (const name of piJobs) {
     assert.deepEqual(
       [...new Set(referenced(jobTexts[name]))].sort(),
-      ['CLI_COVERAGE_CONTEXT_KEY', 'KERNEL_API_KEY'],
+      ['CLI_COVERAGE_CONTEXT_KEY'],
       `${name} may only reference the secrets Pi uses`,
     );
     assert.deepEqual(
@@ -170,7 +187,7 @@ test('the Pi job references no secrets other than the ones Pi uses', () => {
       [step(name, 'Decrypt CLI coverage context')],
     );
     assert.doesNotMatch(jobTexts[name], /github\.token|create-github-app-token/);
-    // The only permission beyond reading the repository is the OIDC token for model credentials.
+    // The only permission beyond reading the repository is the OIDC token for model and Kernel credentials.
     assert.match(jobTexts[name], /\n    permissions:\n      contents: read\n(?:      #.*\n)?      id-token: write\n    outputs:/);
     // Model credentials exist only while Pi runs.
     const pi = jobs[name].indexOf(step(name, 'Update CLI coverage'));
