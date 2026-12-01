@@ -78,9 +78,10 @@ type AuthContextAuthentication struct {
 	//
 	// Any of "api_key", "jwt".
 	Method string `json:"method" api:"required"`
-	// The source classification resolved by authentication middleware.
+	// The source classification resolved by authentication middleware. `vercel` is a
+	// Vercel Marketplace resource token.
 	//
-	// Any of "api_key", "oauth", "dashboard".
+	// Any of "api_key", "oauth", "dashboard", "vercel".
 	Source string `json:"source" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
