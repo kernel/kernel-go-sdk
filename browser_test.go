@@ -30,6 +30,10 @@ func TestBrowserNewWithOptionalParams(t *testing.T) {
 		option.WithAPIKey("My API Key"),
 	)
 	_, err := client.Browsers.New(context.TODO(), kernel.BrowserNewParams{
+		Bandwidth: kernel.BrowserBandwidthParam{
+			DownloadMbps: kernel.Int(50),
+			UploadMbps:   kernel.Int(50),
+		},
 		CaptchaSolver: kernel.BrowserCaptchaSolverParam{
 			Enabled: true,
 		},
@@ -204,6 +208,10 @@ func TestBrowserUpdateWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"htzv5orfit78e1m2biiifpbv",
 		kernel.BrowserUpdateParams{
+			Bandwidth: kernel.BrowserBandwidthParam{
+				DownloadMbps: kernel.Int(50),
+				UploadMbps:   kernel.Int(50),
+			},
 			CaptchaSolverEnabled: kernel.Bool(true),
 			DisableDefaultProxy:  kernel.Bool(true),
 			Location: kernel.BrowserLocationUpdateRequestParam{

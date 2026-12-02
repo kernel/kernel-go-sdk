@@ -303,6 +303,25 @@ func (r *BrowserAllowlistStateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Network bandwidth limits for a browser, in megabits per second. A limit can only
+// be lowered from the default of 300; set 300 to return to the default. Omit a
+// field to leave that direction unchanged.
+type BrowserBandwidthParam struct {
+	// Download limit (internet to browser) in megabits per second.
+	DownloadMbps param.Opt[int64] `json:"download_mbps,omitzero"`
+	// Upload limit (browser to internet) in megabits per second.
+	UploadMbps param.Opt[int64] `json:"upload_mbps,omitzero"`
+	paramObj
+}
+
+func (r BrowserBandwidthParam) MarshalJSON() (data []byte, err error) {
+	type shadow BrowserBandwidthParam
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BrowserBandwidthParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Automatic CAPTCHA solving configuration.
 type BrowserCaptchaSolver struct {
 	// Whether the browser automatically solves CAPTCHAs.
@@ -2309,6 +2328,10 @@ type BrowserNewParams struct {
 	// category settings, or all four categories are explicitly disabled, capture is
 	// not started.
 	Telemetry BrowserNewParamsTelemetry `json:"telemetry,omitzero"`
+	// Lower the browser's network bandwidth limits. Omit to use the default limits.
+	// Can be changed later with PATCH /browsers/{id_or_name}. Not supported on macOS
+	// browsers. The limits are not returned in browser responses.
+	Bandwidth BrowserBandwidthParam `json:"bandwidth,omitzero"`
 	// Automatic CAPTCHA solving. Disabled by default. Enabling it does not select a
 	// proxy: when proxy is omitted, the browser uses direct egress unless
 	// stealth=true.
@@ -2342,10 +2365,10 @@ type BrowserNewParams struct {
 	// changes what a Linux browser reports to websites. macOS browsers are headful and
 	// run only in `us-east`. Requests can return 503 `platform_unavailable` when no
 	// macOS capacity is configured. A macOS request that sets `headless: true`,
-	// `memory`, `gpu`, `video_memory`, `profile`, `fingerprint`, or a region other
-	// than `us-east` returns 400 `unsupported_configuration`, listing those fields in
-	// `unsupported_fields`. Browser locale and timezone overrides do not change
-	// placement.
+	// `memory`, `gpu`, `video_memory`, `profile`, `fingerprint`, `bandwidth`, or a
+	// region other than `us-east` returns 400 `unsupported_configuration`, listing
+	// those fields in `unsupported_fields`. Browser locale and timezone overrides do
+	// not change placement.
 	Platform BrowserPlatformParam `json:"platform,omitzero"`
 	// Profile selection for the browser session. Provide either id or name. If
 	// specified, the matching profile will be loaded into the browser session.
@@ -2549,9 +2572,10 @@ type BrowserUpdateParams struct {
 	// ID of the proxy to use. Omit to leave unchanged, set to empty string to remove
 	// proxy. Deprecated in favor of proxy.
 	ProxyID param.Opt[string] `json:"proxy_id,omitzero"`
-	// Enable or disable the stealth browser's CAPTCHA solver immediately, without
-	// restarting the browser or interrupting the current page. Omit to leave the
-	// solver unchanged. Only available for stealth browsers.
+	// Enable or disable the browser's CAPTCHA solver immediately, without restarting
+	// the browser or interrupting the current page. Omit to leave the solver
+	// unchanged. Only available for browsers created with the CAPTCHA solver, and for
+	// macOS browsers.
 	CaptchaSolverEnabled param.Opt[bool] `json:"captcha_solver_enabled,omitzero"`
 	// If true, stealth browsers connect directly instead of using the default stealth
 	// proxy. Deprecated in favor of proxy.mode.
@@ -2567,6 +2591,11 @@ type BrowserUpdateParams struct {
 	// category settings for per-category updates. Explicitly disabling all four
 	// categories also stops capture.
 	Telemetry BrowserUpdateParamsTelemetry `json:"telemetry,omitzero"`
+	// Change the browser's network bandwidth limits. Omit to leave them unchanged. Not
+	// supported on macOS browsers or browsers from a browser pool. Returns 409 when
+	// the browser can't apply the change right now; retry later. The limits are not
+	// returned in browser responses.
+	Bandwidth BrowserBandwidthParam `json:"bandwidth,omitzero"`
 	// Session-only timezone and locale overrides. Omit the object or a field to leave
 	// it unchanged; set a string to override; set null to clear that field and use the
 	// browser region's default. A browser that cannot change location refuses the
