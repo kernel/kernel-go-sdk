@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.158.0](https://github.com/kernel/kernel-go-sdk/compare/v0.157.0...v0.158.0) (2026-12-02)
+
+
+### Features
+
+* Keep macOS browsers warm in a per-host hot pool ([552a1c4](https://github.com/kernel/kernel-go-sdk/commit/552a1c436cfb052663cac31e78076e747a18ec86))
+* Let browsers lower their network bandwidth ([c8d782c](https://github.com/kernel/kernel-go-sdk/commit/c8d782ccc06f433a00b8bc98da6f6036d6793184))
+* Validate proxy check URLs without resolving the hostname ([5eec2e4](https://github.com/kernel/kernel-go-sdk/commit/5eec2e49fa32ae1a262c756e0fb3f5a4047e8c9b))
+
+
+### Bug Fixes
+
+* log only method and status in HTTP debug middleware ([#20](https://github.com/kernel/kernel-go-sdk/issues/20)) ([ae7c5ee](https://github.com/kernel/kernel-go-sdk/commit/ae7c5ee218bf3c2de7102e78dfbb79b9eb0f242c))
+
 ## [0.157.0](https://github.com/kernel/kernel-go-sdk/compare/v0.156.0...v0.157.0) (2026-12-01)
 
 
