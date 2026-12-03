@@ -64,12 +64,13 @@ func TestBrowserPoolNewWithOptionalParams(t *testing.T) {
 			Mode: kernel.BrowserProxyModeDirect,
 			Name: kernel.String("x"),
 		},
-		ProxyID:                kernel.String("proxy_id"),
-		RefreshOnProfileUpdate: kernel.Bool(true),
-		Region:                 kernel.BrowserPoolNewParamsRegionUsEast,
-		StartReplay:            kernel.Bool(true),
-		StartURL:               kernel.String("https://example.com"),
-		Stealth:                kernel.Bool(true),
+		ProxyID:                   kernel.String("proxy_id"),
+		RefreshOnProfileUpdate:    kernel.Bool(true),
+		Region:                    kernel.BrowserPoolNewParamsRegionUsEast,
+		StandbyIdleTimeoutSeconds: kernel.Int(3),
+		StartReplay:               kernel.Bool(true),
+		StartURL:                  kernel.String("https://example.com"),
+		Stealth:                   kernel.Bool(true),
 		Telemetry: kernel.BrowserPoolNewParamsTelemetry{
 			Browser: kernel.BrowserTelemetryCategoriesConfigParam{
 				Captcha: kernel.BrowserTelemetryCategoryConfigParam{
@@ -223,12 +224,13 @@ func TestBrowserPoolUpdateWithOptionalParams(t *testing.T) {
 				Mode: kernel.BrowserProxyModeDirect,
 				Name: kernel.String("x"),
 			},
-			ProxyID:                kernel.String("proxy_id"),
-			RefreshOnProfileUpdate: kernel.Bool(true),
-			Size:                   kernel.Int(10),
-			StartReplay:            kernel.Bool(true),
-			StartURL:               kernel.String("https://example.com"),
-			Stealth:                kernel.Bool(true),
+			ProxyID:                   kernel.String("proxy_id"),
+			RefreshOnProfileUpdate:    kernel.Bool(true),
+			Size:                      kernel.Int(10),
+			StandbyIdleTimeoutSeconds: kernel.Int(3),
+			StartReplay:               kernel.Bool(true),
+			StartURL:                  kernel.String("https://example.com"),
+			Stealth:                   kernel.Bool(true),
 			Telemetry: kernel.BrowserPoolUpdateParamsTelemetry{
 				Browser: kernel.BrowserTelemetryCategoriesConfigParam{
 					Captcha: kernel.BrowserTelemetryCategoryConfigParam{
