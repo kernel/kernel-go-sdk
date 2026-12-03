@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.159.0](https://github.com/kernel/kernel-go-sdk/compare/v0.158.0...v0.159.0) (2026-12-03)
+
+
+### Features
+
+* Gate macOS browsers to paid Start-Up and Enterprise plans ([343fe50](https://github.com/kernel/kernel-go-sdk/commit/343fe500ce0bffd9758cd0337ac16cea21b19d9b))
+* Let customers set the standby idle timeout per browser ([a21d3c4](https://github.com/kernel/kernel-go-sdk/commit/a21d3c425064d7c823694e7cc2aa171193ae2bf4))
+
 ## [0.158.0](https://github.com/kernel/kernel-go-sdk/compare/v0.157.0...v0.158.0) (2026-12-02)
 
 
