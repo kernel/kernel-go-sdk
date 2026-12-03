@@ -1470,6 +1470,9 @@ type BrowserNewResponse struct {
 	// acquired. Omitted otherwise; list replays with
 	// `GET /browsers/{id_or_name}/replays`.
 	Replay BrowserNewResponseReplay `json:"replay"`
+	// Seconds the browser waits after its last connection closes before entering
+	// standby. Omitted when the browser uses the platform default.
+	StandbyIdleTimeoutSeconds int64 `json:"standby_idle_timeout_seconds"`
 	// URL the session was most recently asked to navigate to, if any. Recorded for
 	// debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
 	// without waiting for it to load, and any errors (DNS failure, bad status,
@@ -1509,45 +1512,46 @@ type BrowserNewResponse struct {
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver      respjson.Field
-		CdpWsURL           respjson.Field
-		CreatedAt          respjson.Field
-		Headless           respjson.Field
-		Memory             respjson.Field
-		Region             respjson.Field
-		SessionID          respjson.Field
-		Stealth            respjson.Field
-		TimeoutSeconds     respjson.Field
-		WebdriverWsURL     respjson.Field
-		BaseURL            respjson.Field
-		BrowserLiveViewURL respjson.Field
-		ChromePolicy       respjson.Field
-		Cost               respjson.Field
-		DeletedAt          respjson.Field
-		Fingerprint        respjson.Field
-		GPU                respjson.Field
-		KioskMode          respjson.Field
-		LeasedAt           respjson.Field
-		Location           respjson.Field
-		Name               respjson.Field
-		Network            respjson.Field
-		Platform           respjson.Field
-		Pool               respjson.Field
-		Profile            respjson.Field
-		ProfileSaveChanges respjson.Field
-		Proxy              respjson.Field
-		ProxyID            respjson.Field
-		Replay             respjson.Field
-		StartURL           respjson.Field
-		Tags               respjson.Field
-		Telemetry          respjson.Field
-		Usage              respjson.Field
-		UsageStatus        respjson.Field
-		Vaults             respjson.Field
-		VideoMemory        respjson.Field
-		Viewport           respjson.Field
-		ExtraFields        map[string]respjson.Field
-		raw                string
+		CaptchaSolver             respjson.Field
+		CdpWsURL                  respjson.Field
+		CreatedAt                 respjson.Field
+		Headless                  respjson.Field
+		Memory                    respjson.Field
+		Region                    respjson.Field
+		SessionID                 respjson.Field
+		Stealth                   respjson.Field
+		TimeoutSeconds            respjson.Field
+		WebdriverWsURL            respjson.Field
+		BaseURL                   respjson.Field
+		BrowserLiveViewURL        respjson.Field
+		ChromePolicy              respjson.Field
+		Cost                      respjson.Field
+		DeletedAt                 respjson.Field
+		Fingerprint               respjson.Field
+		GPU                       respjson.Field
+		KioskMode                 respjson.Field
+		LeasedAt                  respjson.Field
+		Location                  respjson.Field
+		Name                      respjson.Field
+		Network                   respjson.Field
+		Platform                  respjson.Field
+		Pool                      respjson.Field
+		Profile                   respjson.Field
+		ProfileSaveChanges        respjson.Field
+		Proxy                     respjson.Field
+		ProxyID                   respjson.Field
+		Replay                    respjson.Field
+		StandbyIdleTimeoutSeconds respjson.Field
+		StartURL                  respjson.Field
+		Tags                      respjson.Field
+		Telemetry                 respjson.Field
+		Usage                     respjson.Field
+		UsageStatus               respjson.Field
+		Vaults                    respjson.Field
+		VideoMemory               respjson.Field
+		Viewport                  respjson.Field
+		ExtraFields               map[string]respjson.Field
+		raw                       string
 	} `json:"-"`
 }
 
@@ -1688,6 +1692,9 @@ type BrowserGetResponse struct {
 	// acquired. Omitted otherwise; list replays with
 	// `GET /browsers/{id_or_name}/replays`.
 	Replay BrowserGetResponseReplay `json:"replay"`
+	// Seconds the browser waits after its last connection closes before entering
+	// standby. Omitted when the browser uses the platform default.
+	StandbyIdleTimeoutSeconds int64 `json:"standby_idle_timeout_seconds"`
 	// URL the session was most recently asked to navigate to, if any. Recorded for
 	// debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
 	// without waiting for it to load, and any errors (DNS failure, bad status,
@@ -1727,45 +1734,46 @@ type BrowserGetResponse struct {
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver      respjson.Field
-		CdpWsURL           respjson.Field
-		CreatedAt          respjson.Field
-		Headless           respjson.Field
-		Memory             respjson.Field
-		Region             respjson.Field
-		SessionID          respjson.Field
-		Stealth            respjson.Field
-		TimeoutSeconds     respjson.Field
-		WebdriverWsURL     respjson.Field
-		BaseURL            respjson.Field
-		BrowserLiveViewURL respjson.Field
-		ChromePolicy       respjson.Field
-		Cost               respjson.Field
-		DeletedAt          respjson.Field
-		Fingerprint        respjson.Field
-		GPU                respjson.Field
-		KioskMode          respjson.Field
-		LeasedAt           respjson.Field
-		Location           respjson.Field
-		Name               respjson.Field
-		Network            respjson.Field
-		Platform           respjson.Field
-		Pool               respjson.Field
-		Profile            respjson.Field
-		ProfileSaveChanges respjson.Field
-		Proxy              respjson.Field
-		ProxyID            respjson.Field
-		Replay             respjson.Field
-		StartURL           respjson.Field
-		Tags               respjson.Field
-		Telemetry          respjson.Field
-		Usage              respjson.Field
-		UsageStatus        respjson.Field
-		Vaults             respjson.Field
-		VideoMemory        respjson.Field
-		Viewport           respjson.Field
-		ExtraFields        map[string]respjson.Field
-		raw                string
+		CaptchaSolver             respjson.Field
+		CdpWsURL                  respjson.Field
+		CreatedAt                 respjson.Field
+		Headless                  respjson.Field
+		Memory                    respjson.Field
+		Region                    respjson.Field
+		SessionID                 respjson.Field
+		Stealth                   respjson.Field
+		TimeoutSeconds            respjson.Field
+		WebdriverWsURL            respjson.Field
+		BaseURL                   respjson.Field
+		BrowserLiveViewURL        respjson.Field
+		ChromePolicy              respjson.Field
+		Cost                      respjson.Field
+		DeletedAt                 respjson.Field
+		Fingerprint               respjson.Field
+		GPU                       respjson.Field
+		KioskMode                 respjson.Field
+		LeasedAt                  respjson.Field
+		Location                  respjson.Field
+		Name                      respjson.Field
+		Network                   respjson.Field
+		Platform                  respjson.Field
+		Pool                      respjson.Field
+		Profile                   respjson.Field
+		ProfileSaveChanges        respjson.Field
+		Proxy                     respjson.Field
+		ProxyID                   respjson.Field
+		Replay                    respjson.Field
+		StandbyIdleTimeoutSeconds respjson.Field
+		StartURL                  respjson.Field
+		Tags                      respjson.Field
+		Telemetry                 respjson.Field
+		Usage                     respjson.Field
+		UsageStatus               respjson.Field
+		Vaults                    respjson.Field
+		VideoMemory               respjson.Field
+		Viewport                  respjson.Field
+		ExtraFields               map[string]respjson.Field
+		raw                       string
 	} `json:"-"`
 }
 
@@ -1906,6 +1914,9 @@ type BrowserUpdateResponse struct {
 	// acquired. Omitted otherwise; list replays with
 	// `GET /browsers/{id_or_name}/replays`.
 	Replay BrowserUpdateResponseReplay `json:"replay"`
+	// Seconds the browser waits after its last connection closes before entering
+	// standby. Omitted when the browser uses the platform default.
+	StandbyIdleTimeoutSeconds int64 `json:"standby_idle_timeout_seconds"`
 	// URL the session was most recently asked to navigate to, if any. Recorded for
 	// debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
 	// without waiting for it to load, and any errors (DNS failure, bad status,
@@ -1945,45 +1956,46 @@ type BrowserUpdateResponse struct {
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver      respjson.Field
-		CdpWsURL           respjson.Field
-		CreatedAt          respjson.Field
-		Headless           respjson.Field
-		Memory             respjson.Field
-		Region             respjson.Field
-		SessionID          respjson.Field
-		Stealth            respjson.Field
-		TimeoutSeconds     respjson.Field
-		WebdriverWsURL     respjson.Field
-		BaseURL            respjson.Field
-		BrowserLiveViewURL respjson.Field
-		ChromePolicy       respjson.Field
-		Cost               respjson.Field
-		DeletedAt          respjson.Field
-		Fingerprint        respjson.Field
-		GPU                respjson.Field
-		KioskMode          respjson.Field
-		LeasedAt           respjson.Field
-		Location           respjson.Field
-		Name               respjson.Field
-		Network            respjson.Field
-		Platform           respjson.Field
-		Pool               respjson.Field
-		Profile            respjson.Field
-		ProfileSaveChanges respjson.Field
-		Proxy              respjson.Field
-		ProxyID            respjson.Field
-		Replay             respjson.Field
-		StartURL           respjson.Field
-		Tags               respjson.Field
-		Telemetry          respjson.Field
-		Usage              respjson.Field
-		UsageStatus        respjson.Field
-		Vaults             respjson.Field
-		VideoMemory        respjson.Field
-		Viewport           respjson.Field
-		ExtraFields        map[string]respjson.Field
-		raw                string
+		CaptchaSolver             respjson.Field
+		CdpWsURL                  respjson.Field
+		CreatedAt                 respjson.Field
+		Headless                  respjson.Field
+		Memory                    respjson.Field
+		Region                    respjson.Field
+		SessionID                 respjson.Field
+		Stealth                   respjson.Field
+		TimeoutSeconds            respjson.Field
+		WebdriverWsURL            respjson.Field
+		BaseURL                   respjson.Field
+		BrowserLiveViewURL        respjson.Field
+		ChromePolicy              respjson.Field
+		Cost                      respjson.Field
+		DeletedAt                 respjson.Field
+		Fingerprint               respjson.Field
+		GPU                       respjson.Field
+		KioskMode                 respjson.Field
+		LeasedAt                  respjson.Field
+		Location                  respjson.Field
+		Name                      respjson.Field
+		Network                   respjson.Field
+		Platform                  respjson.Field
+		Pool                      respjson.Field
+		Profile                   respjson.Field
+		ProfileSaveChanges        respjson.Field
+		Proxy                     respjson.Field
+		ProxyID                   respjson.Field
+		Replay                    respjson.Field
+		StandbyIdleTimeoutSeconds respjson.Field
+		StartURL                  respjson.Field
+		Tags                      respjson.Field
+		Telemetry                 respjson.Field
+		Usage                     respjson.Field
+		UsageStatus               respjson.Field
+		Vaults                    respjson.Field
+		VideoMemory               respjson.Field
+		Viewport                  respjson.Field
+		ExtraFields               map[string]respjson.Field
+		raw                       string
 	} `json:"-"`
 }
 
@@ -2124,6 +2136,9 @@ type BrowserListResponse struct {
 	// acquired. Omitted otherwise; list replays with
 	// `GET /browsers/{id_or_name}/replays`.
 	Replay BrowserListResponseReplay `json:"replay"`
+	// Seconds the browser waits after its last connection closes before entering
+	// standby. Omitted when the browser uses the platform default.
+	StandbyIdleTimeoutSeconds int64 `json:"standby_idle_timeout_seconds"`
 	// URL the session was most recently asked to navigate to, if any. Recorded for
 	// debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
 	// without waiting for it to load, and any errors (DNS failure, bad status,
@@ -2163,45 +2178,46 @@ type BrowserListResponse struct {
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver      respjson.Field
-		CdpWsURL           respjson.Field
-		CreatedAt          respjson.Field
-		Headless           respjson.Field
-		Memory             respjson.Field
-		Region             respjson.Field
-		SessionID          respjson.Field
-		Stealth            respjson.Field
-		TimeoutSeconds     respjson.Field
-		WebdriverWsURL     respjson.Field
-		BaseURL            respjson.Field
-		BrowserLiveViewURL respjson.Field
-		ChromePolicy       respjson.Field
-		Cost               respjson.Field
-		DeletedAt          respjson.Field
-		Fingerprint        respjson.Field
-		GPU                respjson.Field
-		KioskMode          respjson.Field
-		LeasedAt           respjson.Field
-		Location           respjson.Field
-		Name               respjson.Field
-		Network            respjson.Field
-		Platform           respjson.Field
-		Pool               respjson.Field
-		Profile            respjson.Field
-		ProfileSaveChanges respjson.Field
-		Proxy              respjson.Field
-		ProxyID            respjson.Field
-		Replay             respjson.Field
-		StartURL           respjson.Field
-		Tags               respjson.Field
-		Telemetry          respjson.Field
-		Usage              respjson.Field
-		UsageStatus        respjson.Field
-		Vaults             respjson.Field
-		VideoMemory        respjson.Field
-		Viewport           respjson.Field
-		ExtraFields        map[string]respjson.Field
-		raw                string
+		CaptchaSolver             respjson.Field
+		CdpWsURL                  respjson.Field
+		CreatedAt                 respjson.Field
+		Headless                  respjson.Field
+		Memory                    respjson.Field
+		Region                    respjson.Field
+		SessionID                 respjson.Field
+		Stealth                   respjson.Field
+		TimeoutSeconds            respjson.Field
+		WebdriverWsURL            respjson.Field
+		BaseURL                   respjson.Field
+		BrowserLiveViewURL        respjson.Field
+		ChromePolicy              respjson.Field
+		Cost                      respjson.Field
+		DeletedAt                 respjson.Field
+		Fingerprint               respjson.Field
+		GPU                       respjson.Field
+		KioskMode                 respjson.Field
+		LeasedAt                  respjson.Field
+		Location                  respjson.Field
+		Name                      respjson.Field
+		Network                   respjson.Field
+		Platform                  respjson.Field
+		Pool                      respjson.Field
+		Profile                   respjson.Field
+		ProfileSaveChanges        respjson.Field
+		Proxy                     respjson.Field
+		ProxyID                   respjson.Field
+		Replay                    respjson.Field
+		StandbyIdleTimeoutSeconds respjson.Field
+		StartURL                  respjson.Field
+		Tags                      respjson.Field
+		Telemetry                 respjson.Field
+		Usage                     respjson.Field
+		UsageStatus               respjson.Field
+		Vaults                    respjson.Field
+		VideoMemory               respjson.Field
+		Viewport                  respjson.Field
+		ExtraFields               map[string]respjson.Field
+		raw                       string
 	} `json:"-"`
 }
 
@@ -2305,6 +2321,13 @@ type BrowserNewParams struct {
 	// Optional proxy to associate to the browser session. Must reference a proxy in
 	// the same project as the browser session. Deprecated in favor of proxy.
 	ProxyID param.Opt[string] `json:"proxy_id,omitzero"`
+	// Seconds the browser waits after its last connection (CDP, WebDriver, or live
+	// view) closes before entering standby. A shorter value reduces billed idle time
+	// for bursty workloads; a longer value keeps the browser awake between closely
+	// spaced connections. Defaults to the platform default when omitted. Minimum
+	// allowed is 3 seconds. Maximum allowed is 300 seconds. Not supported with
+	// gpu=true or on macOS. Can be changed later via PATCH /browsers/{id_or_name}.
+	StandbyIdleTimeoutSeconds param.Opt[int64] `json:"standby_idle_timeout_seconds,omitzero"`
 	// Start replay recording as part of creating this browser session.
 	StartReplay param.Opt[bool] `json:"start_replay,omitzero"`
 	// Optional URL to open when the browser session is created. Navigation is
@@ -2362,13 +2385,15 @@ type BrowserNewParams struct {
 	Network BrowserNetworkConfigParam `json:"network,omitzero"`
 	// Host platform for the browser. Omit it, or set `os` to `linux`, for a Linux
 	// browser. This is the operating system the browser runs on; `fingerprint.os` only
-	// changes what a Linux browser reports to websites. macOS browsers are headful and
-	// run only in `us-east`. Requests can return 503 `platform_unavailable` when no
-	// macOS capacity is configured. A macOS request that sets `headless: true`,
-	// `memory`, `gpu`, `video_memory`, `profile`, `fingerprint`, `bandwidth`, or a
-	// region other than `us-east` returns 400 `unsupported_configuration`, listing
-	// those fields in `unsupported_fields`. Browser locale and timezone overrides do
-	// not change placement.
+	// changes what a Linux browser reports to websites. macOS browsers require an
+	// active paid Start-Up or Enterprise plan; other plans get 403
+	// `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
+	// Requests can return 503 `platform_unavailable` when no macOS capacity is
+	// configured. A macOS request that sets `headless: true`, `memory`, `gpu`,
+	// `video_memory`, `profile`, `fingerprint`, `bandwidth`,
+	// `standby_idle_timeout_seconds`, or a region other than `us-east` returns 400
+	// `unsupported_configuration`, listing those fields in `unsupported_fields`.
+	// Browser locale and timezone overrides do not change placement.
 	Platform BrowserPlatformParam `json:"platform,omitzero"`
 	// Profile selection for the browser session. Provide either id or name. If
 	// specified, the matching profile will be loaded into the browser session.
@@ -2580,6 +2605,11 @@ type BrowserUpdateParams struct {
 	// If true, stealth browsers connect directly instead of using the default stealth
 	// proxy. Deprecated in favor of proxy.mode.
 	DisableDefaultProxy param.Opt[bool] `json:"disable_default_proxy,omitzero"`
+	// Seconds the browser waits after its last connection closes before entering
+	// standby. Omit to leave unchanged. Minimum allowed is 3 seconds. Maximum allowed
+	// is 300 seconds. Not supported on GPU browsers or macOS browsers. A browser
+	// acquired from a browser pool returns to the platform default when released.
+	StandbyIdleTimeoutSeconds param.Opt[int64] `json:"standby_idle_timeout_seconds,omitzero"`
 	// Optional URL to navigate the browser to after applying this update. When a
 	// profile is loaded in the same update, this overrides the profile's restored
 	// tabs. Navigation is best-effort, so failures do not fail the update. Omit or set

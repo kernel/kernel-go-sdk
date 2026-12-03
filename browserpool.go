@@ -264,6 +264,9 @@ type BrowserPoolBrowserPoolConfig struct {
 	// pool browsers pick up the latest profile data. When a profile is provided during
 	// creation, this defaults to true. Requires a profile to be set on the pool.
 	RefreshOnProfileUpdate bool `json:"refresh_on_profile_update"`
+	// Seconds a browser acquired from this pool waits after its last connection closes
+	// before entering standby. Omitted when the pool uses the platform default.
+	StandbyIdleTimeoutSeconds int64 `json:"standby_idle_timeout_seconds"`
 	// Start replay recording automatically when a browser is acquired from this pool.
 	StartReplay bool `json:"start_replay"`
 	// Optional URL to navigate to when a new browser is warmed into the pool.
@@ -300,28 +303,29 @@ type BrowserPoolBrowserPoolConfig struct {
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Size                   respjson.Field
-		CaptchaSolver          respjson.Field
-		ChromePolicy           respjson.Field
-		Extensions             respjson.Field
-		FillRatePerMinute      respjson.Field
-		Headless               respjson.Field
-		KioskMode              respjson.Field
-		Memory                 respjson.Field
-		Name                   respjson.Field
-		Network                respjson.Field
-		Profile                respjson.Field
-		Proxy                  respjson.Field
-		ProxyID                respjson.Field
-		RefreshOnProfileUpdate respjson.Field
-		StartReplay            respjson.Field
-		StartURL               respjson.Field
-		Stealth                respjson.Field
-		Telemetry              respjson.Field
-		TimeoutSeconds         respjson.Field
-		Viewport               respjson.Field
-		ExtraFields            map[string]respjson.Field
-		raw                    string
+		Size                      respjson.Field
+		CaptchaSolver             respjson.Field
+		ChromePolicy              respjson.Field
+		Extensions                respjson.Field
+		FillRatePerMinute         respjson.Field
+		Headless                  respjson.Field
+		KioskMode                 respjson.Field
+		Memory                    respjson.Field
+		Name                      respjson.Field
+		Network                   respjson.Field
+		Profile                   respjson.Field
+		Proxy                     respjson.Field
+		ProxyID                   respjson.Field
+		RefreshOnProfileUpdate    respjson.Field
+		StandbyIdleTimeoutSeconds respjson.Field
+		StartReplay               respjson.Field
+		StartURL                  respjson.Field
+		Stealth                   respjson.Field
+		Telemetry                 respjson.Field
+		TimeoutSeconds            respjson.Field
+		Viewport                  respjson.Field
+		ExtraFields               map[string]respjson.Field
+		raw                       string
 	} `json:"-"`
 }
 
@@ -450,6 +454,9 @@ type BrowserPoolAcquireResponse struct {
 	// acquired. Omitted otherwise; list replays with
 	// `GET /browsers/{id_or_name}/replays`.
 	Replay BrowserPoolAcquireResponseReplay `json:"replay"`
+	// Seconds the browser waits after its last connection closes before entering
+	// standby. Omitted when the browser uses the platform default.
+	StandbyIdleTimeoutSeconds int64 `json:"standby_idle_timeout_seconds"`
 	// URL the session was most recently asked to navigate to, if any. Recorded for
 	// debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
 	// without waiting for it to load, and any errors (DNS failure, bad status,
@@ -489,45 +496,46 @@ type BrowserPoolAcquireResponse struct {
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver      respjson.Field
-		CdpWsURL           respjson.Field
-		CreatedAt          respjson.Field
-		Headless           respjson.Field
-		Memory             respjson.Field
-		Region             respjson.Field
-		SessionID          respjson.Field
-		Stealth            respjson.Field
-		TimeoutSeconds     respjson.Field
-		WebdriverWsURL     respjson.Field
-		BaseURL            respjson.Field
-		BrowserLiveViewURL respjson.Field
-		ChromePolicy       respjson.Field
-		Cost               respjson.Field
-		DeletedAt          respjson.Field
-		Fingerprint        respjson.Field
-		GPU                respjson.Field
-		KioskMode          respjson.Field
-		LeasedAt           respjson.Field
-		Location           respjson.Field
-		Name               respjson.Field
-		Network            respjson.Field
-		Platform           respjson.Field
-		Pool               respjson.Field
-		Profile            respjson.Field
-		ProfileSaveChanges respjson.Field
-		Proxy              respjson.Field
-		ProxyID            respjson.Field
-		Replay             respjson.Field
-		StartURL           respjson.Field
-		Tags               respjson.Field
-		Telemetry          respjson.Field
-		Usage              respjson.Field
-		UsageStatus        respjson.Field
-		Vaults             respjson.Field
-		VideoMemory        respjson.Field
-		Viewport           respjson.Field
-		ExtraFields        map[string]respjson.Field
-		raw                string
+		CaptchaSolver             respjson.Field
+		CdpWsURL                  respjson.Field
+		CreatedAt                 respjson.Field
+		Headless                  respjson.Field
+		Memory                    respjson.Field
+		Region                    respjson.Field
+		SessionID                 respjson.Field
+		Stealth                   respjson.Field
+		TimeoutSeconds            respjson.Field
+		WebdriverWsURL            respjson.Field
+		BaseURL                   respjson.Field
+		BrowserLiveViewURL        respjson.Field
+		ChromePolicy              respjson.Field
+		Cost                      respjson.Field
+		DeletedAt                 respjson.Field
+		Fingerprint               respjson.Field
+		GPU                       respjson.Field
+		KioskMode                 respjson.Field
+		LeasedAt                  respjson.Field
+		Location                  respjson.Field
+		Name                      respjson.Field
+		Network                   respjson.Field
+		Platform                  respjson.Field
+		Pool                      respjson.Field
+		Profile                   respjson.Field
+		ProfileSaveChanges        respjson.Field
+		Proxy                     respjson.Field
+		ProxyID                   respjson.Field
+		Replay                    respjson.Field
+		StandbyIdleTimeoutSeconds respjson.Field
+		StartURL                  respjson.Field
+		Tags                      respjson.Field
+		Telemetry                 respjson.Field
+		Usage                     respjson.Field
+		UsageStatus               respjson.Field
+		Vaults                    respjson.Field
+		VideoMemory               respjson.Field
+		Viewport                  respjson.Field
+		ExtraFields               map[string]respjson.Field
+		raw                       string
 	} `json:"-"`
 }
 
@@ -609,6 +617,12 @@ type BrowserPoolNewParams struct {
 	// pool browsers pick up the latest profile data. When a profile is provided during
 	// creation, this defaults to true. Requires a profile to be set on the pool.
 	RefreshOnProfileUpdate param.Opt[bool] `json:"refresh_on_profile_update,omitzero"`
+	// Seconds a browser acquired from this pool waits after its last connection closes
+	// before entering standby. Defaults to the platform default when omitted. Minimum
+	// 3, maximum 300. Idle browsers in the pool use the platform default, and a
+	// released browser returns to it. An acquired browser can override the pool's
+	// value with PATCH /browsers/{id_or_name}.
+	StandbyIdleTimeoutSeconds param.Opt[int64] `json:"standby_idle_timeout_seconds,omitzero"`
 	// Start replay recording automatically when a browser is acquired from this pool.
 	StartReplay param.Opt[bool] `json:"start_replay,omitzero"`
 	// Optional URL to navigate to when a new browser is warmed into the pool.
@@ -877,6 +891,9 @@ type BrowserPoolUpdateParams struct {
 	// maximum size is determined by your organization's pooled sessions limit (the sum
 	// of all pool sizes cannot exceed your limit).
 	Size param.Opt[int64] `json:"size,omitzero"`
+	// If provided, replaces the standby idle timeout for browsers in this pool.
+	// Minimum 3, maximum 300. Applies to browsers acquired after the update.
+	StandbyIdleTimeoutSeconds param.Opt[int64] `json:"standby_idle_timeout_seconds,omitzero"`
 	// If provided, replaces whether replay recording starts automatically for future
 	// acquired browsers.
 	StartReplay param.Opt[bool] `json:"start_replay,omitzero"`

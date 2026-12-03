@@ -649,6 +649,9 @@ type InvocationListBrowsersResponseBrowser struct {
 	// acquired. Omitted otherwise; list replays with
 	// `GET /browsers/{id_or_name}/replays`.
 	Replay InvocationListBrowsersResponseBrowserReplay `json:"replay"`
+	// Seconds the browser waits after its last connection closes before entering
+	// standby. Omitted when the browser uses the platform default.
+	StandbyIdleTimeoutSeconds int64 `json:"standby_idle_timeout_seconds"`
 	// URL the session was most recently asked to navigate to, if any. Recorded for
 	// debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
 	// without waiting for it to load, and any errors (DNS failure, bad status,
@@ -688,45 +691,46 @@ type InvocationListBrowsersResponseBrowser struct {
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver      respjson.Field
-		CdpWsURL           respjson.Field
-		CreatedAt          respjson.Field
-		Headless           respjson.Field
-		Memory             respjson.Field
-		Region             respjson.Field
-		SessionID          respjson.Field
-		Stealth            respjson.Field
-		TimeoutSeconds     respjson.Field
-		WebdriverWsURL     respjson.Field
-		BaseURL            respjson.Field
-		BrowserLiveViewURL respjson.Field
-		ChromePolicy       respjson.Field
-		Cost               respjson.Field
-		DeletedAt          respjson.Field
-		Fingerprint        respjson.Field
-		GPU                respjson.Field
-		KioskMode          respjson.Field
-		LeasedAt           respjson.Field
-		Location           respjson.Field
-		Name               respjson.Field
-		Network            respjson.Field
-		Platform           respjson.Field
-		Pool               respjson.Field
-		Profile            respjson.Field
-		ProfileSaveChanges respjson.Field
-		Proxy              respjson.Field
-		ProxyID            respjson.Field
-		Replay             respjson.Field
-		StartURL           respjson.Field
-		Tags               respjson.Field
-		Telemetry          respjson.Field
-		Usage              respjson.Field
-		UsageStatus        respjson.Field
-		Vaults             respjson.Field
-		VideoMemory        respjson.Field
-		Viewport           respjson.Field
-		ExtraFields        map[string]respjson.Field
-		raw                string
+		CaptchaSolver             respjson.Field
+		CdpWsURL                  respjson.Field
+		CreatedAt                 respjson.Field
+		Headless                  respjson.Field
+		Memory                    respjson.Field
+		Region                    respjson.Field
+		SessionID                 respjson.Field
+		Stealth                   respjson.Field
+		TimeoutSeconds            respjson.Field
+		WebdriverWsURL            respjson.Field
+		BaseURL                   respjson.Field
+		BrowserLiveViewURL        respjson.Field
+		ChromePolicy              respjson.Field
+		Cost                      respjson.Field
+		DeletedAt                 respjson.Field
+		Fingerprint               respjson.Field
+		GPU                       respjson.Field
+		KioskMode                 respjson.Field
+		LeasedAt                  respjson.Field
+		Location                  respjson.Field
+		Name                      respjson.Field
+		Network                   respjson.Field
+		Platform                  respjson.Field
+		Pool                      respjson.Field
+		Profile                   respjson.Field
+		ProfileSaveChanges        respjson.Field
+		Proxy                     respjson.Field
+		ProxyID                   respjson.Field
+		Replay                    respjson.Field
+		StandbyIdleTimeoutSeconds respjson.Field
+		StartURL                  respjson.Field
+		Tags                      respjson.Field
+		Telemetry                 respjson.Field
+		Usage                     respjson.Field
+		UsageStatus               respjson.Field
+		Vaults                    respjson.Field
+		VideoMemory               respjson.Field
+		Viewport                  respjson.Field
+		ExtraFields               map[string]respjson.Field
+		raw                       string
 	} `json:"-"`
 }
 
