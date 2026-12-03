@@ -337,7 +337,8 @@ const (
 )
 
 type BrowserProcessExecParams struct {
-	// Executable or shell command to run.
+	// Executable to run, as a path or a name on PATH. Not run through a shell; for
+	// shell syntax, use /bin/sh with ["-c", "<script>"] in args.
 	Command string `json:"command" api:"required"`
 	// Run the process as this user.
 	AsUser param.Opt[string] `json:"as_user,omitzero"`
@@ -407,7 +408,8 @@ func (r *BrowserProcessResizeParams) UnmarshalJSON(data []byte) error {
 }
 
 type BrowserProcessSpawnParams struct {
-	// Executable or shell command to run.
+	// Executable to run, as a path or a name on PATH. Not run through a shell; for
+	// shell syntax, use /bin/sh with ["-c", "<script>"] in args.
 	Command string `json:"command" api:"required"`
 	// Run the process as this user.
 	AsUser param.Opt[string] `json:"as_user,omitzero"`
