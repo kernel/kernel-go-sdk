@@ -86,6 +86,19 @@ func (r *ReportService) ListAutoPaging(ctx context.Context, query ReportListPara
 	return pagination.NewOffsetPaginationAutoPager(r.List(ctx, query, opts...))
 }
 
+// Aggregate reports of one type, grouped by fields of their data. Results come
+// from exported analytics data, which lags by about 75 minutes, so recently
+// submitted reports may not be included yet. Tasks with no matching report do not
+// appear, and with count_distinct a task can be counted in more than one group. A
+// query that runs for more than 10 seconds returns 422 with code query_timeout.
+// Requires tasks:read on the whole project.
+func (r *ReportService) Query(ctx context.Context, body ReportQueryParams, opts ...option.RequestOption) (res *ReportQueryResponse, err error) {
+	opts = slices.Concat(r.Options, opts)
+	path := "reports/query"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}
+
 // A typed, schema-validated report an agent submitted against a task. Reports are
 // immutable.
 type Report struct {
@@ -123,6 +136,43 @@ type Report struct {
 // Returns the unmodified JSON received from the API
 func (r Report) RawJSON() string { return r.JSON.raw }
 func (r *Report) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type ReportQueryResponse struct {
+	Groups []ReportQueryResponseGroup `json:"groups" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Groups      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ReportQueryResponse) RawJSON() string { return r.JSON.raw }
+func (r *ReportQueryResponse) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type ReportQueryResponseGroup struct {
+	// Value of each group_by field for this group, such as {"data.symptom":"captcha"};
+	// null when reports lack the field.
+	Key map[string]any `json:"key" api:"required"`
+	// The aggregate for this group.
+	Value float64 `json:"value" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Key         respjson.Field
+		Value       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ReportQueryResponseGroup) RawJSON() string { return r.JSON.raw }
+func (r *ReportQueryResponseGroup) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -174,4 +224,118 @@ func (r ReportListParams) URLQuery() (v url.Values, err error) {
 		ArrayFormat:  apiquery.ArrayQueryFormatComma,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
+}
+
+type ReportQueryParams struct {
+	// The value computed for each group.
+	Aggregate ReportQueryParamsAggregate `json:"aggregate,omitzero" api:"required"`
+	// Fields of the report data to group by, such as data.symptom. Enums, numbers,
+	// booleans and strings of at most 255 characters can be grouped by. A report
+	// without a field groups under null.
+	GroupBy []string `json:"group_by,omitzero" api:"required"`
+	// Include reports that occurred at or after this time.
+	OccurredAfter time.Time `json:"occurred_after" api:"required" format:"date-time"`
+	// Include reports that occurred before this time. At most 30 days after
+	// occurred_after.
+	OccurredBefore time.Time `json:"occurred_before" api:"required" format:"date-time"`
+	// Report type to query.
+	Type string `json:"type" api:"required"`
+	// Maximum number of groups to return, largest value first.
+	Limit param.Opt[int64] `json:"limit,omitzero"`
+	// Schema version to query. Fields are checked against this version's schema and
+	// only reports submitted with it are included. Defaults to the type's latest
+	// version.
+	SchemaVersion param.Opt[int64] `json:"schema_version,omitzero"`
+	// Exact matches on fields of the report data, keyed by field, such as
+	// {"data.site":"booking.com"}. Reports without the field do not match.
+	Filters map[string]ReportQueryParamsFilterUnion `json:"filters,omitzero"`
+	// Only include reports whose task matches every filter given.
+	TaskFilter ReportQueryParamsTaskFilter `json:"task_filter,omitzero"`
+	paramObj
+}
+
+func (r ReportQueryParams) MarshalJSON() (data []byte, err error) {
+	type shadow ReportQueryParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *ReportQueryParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The value computed for each group.
+//
+// The property Operation is required.
+type ReportQueryParamsAggregate struct {
+	// count counts reports; count_distinct counts distinct task_id values; sum and avg
+	// aggregate a numeric field of the report data, leaving out reports without it.
+	//
+	// Any of "count", "count_distinct", "sum", "avg".
+	Operation string `json:"operation,omitzero" api:"required"`
+	// Optional for count, where it can only be id. task_id for count_distinct, or a
+	// numeric data field such as data.expected_amount.minor_units for sum and avg.
+	Field param.Opt[string] `json:"field,omitzero"`
+	paramObj
+}
+
+func (r ReportQueryParamsAggregate) MarshalJSON() (data []byte, err error) {
+	type shadow ReportQueryParamsAggregate
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *ReportQueryParamsAggregate) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func init() {
+	apijson.RegisterFieldValidator[ReportQueryParamsAggregate](
+		"operation", "count", "count_distinct", "sum", "avg",
+	)
+}
+
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type ReportQueryParamsFilterUnion struct {
+	OfString param.Opt[string]  `json:",omitzero,inline"`
+	OfFloat  param.Opt[float64] `json:",omitzero,inline"`
+	OfBool   param.Opt[bool]    `json:",omitzero,inline"`
+	paramUnion
+}
+
+func (u ReportQueryParamsFilterUnion) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion(u, u.OfString, u.OfFloat, u.OfBool)
+}
+func (u *ReportQueryParamsFilterUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *ReportQueryParamsFilterUnion) asAny() any {
+	if !param.IsOmitted(u.OfString) {
+		return &u.OfString.Value
+	} else if !param.IsOmitted(u.OfFloat) {
+		return &u.OfFloat.Value
+	} else if !param.IsOmitted(u.OfBool) {
+		return &u.OfBool.Value
+	}
+	return nil
+}
+
+// Only include reports whose task matches every filter given.
+type ReportQueryParamsTaskFilter struct {
+	// Only tasks that started at or after this time.
+	StartedAfter param.Opt[time.Time] `json:"started_after,omitzero" format:"date-time"`
+	// Only tasks that started before this time.
+	StartedBefore param.Opt[time.Time] `json:"started_before,omitzero" format:"date-time"`
+	// Only tasks linked to at least one of these browsers.
+	BrowserIDs []string `json:"browser_ids,omitzero"`
+	// Task metadata entries the task must have, with these exact values.
+	Metadata map[string]string `json:"metadata,omitzero"`
+	paramObj
+}
+
+func (r ReportQueryParamsTaskFilter) MarshalJSON() (data []byte, err error) {
+	type shadow ReportQueryParamsTaskFilter
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *ReportQueryParamsTaskFilter) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }

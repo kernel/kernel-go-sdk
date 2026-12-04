@@ -83,7 +83,7 @@ func TestBrowserNewWithOptionalParams(t *testing.T) {
 		},
 		ProxyID:                   kernel.String("proxy_id"),
 		Region:                    kernel.BrowserNewParamsRegionUsEast,
-		StandbyIdleTimeoutSeconds: kernel.Int(3),
+		StandbyIdleTimeoutSeconds: kernel.Int(10),
 		StartReplay:               kernel.Bool(true),
 		StartURL:                  kernel.String("https://example.com"),
 		Stealth:                   kernel.Bool(true),
@@ -236,7 +236,7 @@ func TestBrowserUpdateWithOptionalParams(t *testing.T) {
 				Name: kernel.String("x"),
 			},
 			ProxyID:                   kernel.String("proxy_id"),
-			StandbyIdleTimeoutSeconds: kernel.Int(3),
+			StandbyIdleTimeoutSeconds: kernel.Int(10),
 			StartURL:                  kernel.String("https://example.com"),
 			Tags: kernel.Tags{
 				"team": "backend",
