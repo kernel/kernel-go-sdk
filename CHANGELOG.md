@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.160.0](https://github.com/kernel/kernel-go-sdk/compare/v0.159.0...v0.160.0) (2026-12-04)
+
+
+### Features
+
+* chore(stlc): seal custom-code tracking files ([89e48d6](https://github.com/kernel/kernel-go-sdk/commit/89e48d6f4a462761833a44116841be8f13c0a45d))
+
 ## [0.159.0](https://github.com/kernel/kernel-go-sdk/compare/v0.158.0...v0.159.0) (2026-12-03)
 
 
