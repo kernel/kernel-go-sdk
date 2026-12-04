@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.160.0](https://github.com/kernel/kernel-go-sdk/compare/v0.159.0...v0.160.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* The API now rejects a standby idle timeout below 10 seconds (previously 3) for browsers and browser pools ([89e48d6](https://github.com/kernel/kernel-go-sdk/commit/89e48d6f4a462761833a44116841be8f13c0a45d))
+
+
+### Features
+
+* Add a query method on reports for report aggregates (`POST /reports/query`) ([89e48d6](https://github.com/kernel/kernel-go-sdk/commit/89e48d6f4a462761833a44116841be8f13c0a45d))
+* Report current concurrent browser usage in project limits (`concurrent_sessions_used`) ([89e48d6](https://github.com/kernel/kernel-go-sdk/commit/89e48d6f4a462761833a44116841be8f13c0a45d))
+
+
+### Bug Fixes
+
+* Fix misleading ProcessExecRequest.command description ([222bb7e](https://github.com/kernel/kernel-go-sdk/commit/222bb7e09dc4e87e06d721339836fda3cb5d21e0))
+
 ## [0.159.0](https://github.com/kernel/kernel-go-sdk/compare/v0.158.0...v0.159.0) (2026-12-03)
 
 

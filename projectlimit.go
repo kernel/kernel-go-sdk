@@ -66,6 +66,11 @@ func (r *ProjectLimitService) Update(ctx context.Context, idOrName string, body 
 }
 
 type ProjectLimits struct {
+	// Current concurrent browsers in this project, counting active on-demand sessions
+	// and browser pool reservations. Compare against `max_concurrent_sessions`, or the
+	// organization's `default_project_max_concurrent_sessions` when this project has
+	// no override.
+	ConcurrentSessionsUsed int64 `json:"concurrent_sessions_used" api:"required"`
 	// Maximum concurrent app invocations for this project. Null means no project-level
 	// cap.
 	MaxConcurrentInvocations int64 `json:"max_concurrent_invocations" api:"nullable"`
@@ -80,6 +85,7 @@ type ProjectLimits struct {
 	MaxPooledSessions int64 `json:"max_pooled_sessions" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		ConcurrentSessionsUsed   respjson.Field
 		MaxConcurrentInvocations respjson.Field
 		MaxConcurrentSessions    respjson.Field
 		MaxPooledSessions        respjson.Field
