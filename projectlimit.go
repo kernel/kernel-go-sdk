@@ -71,6 +71,9 @@ type ProjectLimits struct {
 	// organization's `default_project_max_concurrent_sessions` when this project has
 	// no override.
 	ConcurrentSessionsUsed int64 `json:"concurrent_sessions_used" api:"required"`
+	// Maximum browser creations (`browsers.create()`) per minute for this project.
+	// Null means no project-level cap (subject to organization-level rate limits).
+	MaxBrowserCreatesPerMinute int64 `json:"max_browser_creates_per_minute" api:"nullable"`
 	// Maximum concurrent app invocations for this project. Null means no project-level
 	// cap.
 	MaxConcurrentInvocations int64 `json:"max_concurrent_invocations" api:"nullable"`
@@ -85,12 +88,13 @@ type ProjectLimits struct {
 	MaxPooledSessions int64 `json:"max_pooled_sessions" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ConcurrentSessionsUsed   respjson.Field
-		MaxConcurrentInvocations respjson.Field
-		MaxConcurrentSessions    respjson.Field
-		MaxPooledSessions        respjson.Field
-		ExtraFields              map[string]respjson.Field
-		raw                      string
+		ConcurrentSessionsUsed     respjson.Field
+		MaxBrowserCreatesPerMinute respjson.Field
+		MaxConcurrentInvocations   respjson.Field
+		MaxConcurrentSessions      respjson.Field
+		MaxPooledSessions          respjson.Field
+		ExtraFields                map[string]respjson.Field
+		raw                        string
 	} `json:"-"`
 }
 
@@ -101,6 +105,9 @@ func (r *ProjectLimits) UnmarshalJSON(data []byte) error {
 }
 
 type UpdateProjectLimitsRequestParam struct {
+	// Maximum browser creations (`browsers.create()`) per minute for this project. Set
+	// to 0 to remove the cap; omit to leave unchanged.
+	MaxBrowserCreatesPerMinute param.Opt[int64] `json:"max_browser_creates_per_minute,omitzero"`
 	// Maximum concurrent app invocations for this project. Set to 0 to remove the cap;
 	// omit to leave unchanged.
 	MaxConcurrentInvocations param.Opt[int64] `json:"max_concurrent_invocations,omitzero"`
