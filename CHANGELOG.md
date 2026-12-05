@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.161.0](https://github.com/kernel/kernel-go-sdk/compare/v0.160.0...v0.161.0) (2026-12-05)
+
+
+### Features
+
+* Add per-project browser create rate limits ([f5f9b42](https://github.com/kernel/kernel-go-sdk/commit/f5f9b424781301a1beff197e3d1526287e136e12))
+
 ## [0.160.0](https://github.com/kernel/kernel-go-sdk/compare/v0.159.0...v0.160.0) (2026-12-04)
 
 
