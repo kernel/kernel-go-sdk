@@ -125,8 +125,9 @@ func (r *BrowserPoolService) Delete(ctx context.Context, idOrName string, body B
 //
 // Requesting a profile returns 409 with code `profile_storage_unavailable` if the
 // profile is stored in the organization's own storage bucket and that storage is
-// paused or Kernel can't reach it, or the object there doesn't start with a
-// profile archive's header or is larger than 4 GiB.
+// paused or was removed (no browser is leased when the unavailable storage is
+// found before one is taken), or Kernel can't reach it, or the object there
+// doesn't start with a profile archive's header or is larger than 4 GiB.
 func (r *BrowserPoolService) Acquire(ctx context.Context, idOrName string, body BrowserPoolAcquireParams, opts ...option.RequestOption) (res *BrowserPoolAcquireResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if idOrName == "" {
