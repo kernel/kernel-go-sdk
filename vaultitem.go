@@ -5234,7 +5234,9 @@ func (r *OnePasswordCredentialVaultItemStateAccessRequestResolved) UnmarshalJSON
 // the page origin does not identify exactly one of them, and target_id when more
 // than one open page has page_url. The extension selects fields; callers cannot
 // supply selectors or secret values. Submission does not confirm website
-// authentication.
+// authentication. Returns 409 network_telemetry_enabled without filling while the
+// browser captures network telemetry; turn it off with PATCH
+// /browsers/{id_or_name}, then retry.
 //
 // The properties BrowserID, PageURL, Type are required.
 type OnePasswordFillVaultItemOperationRequestParam struct {
@@ -10915,7 +10917,9 @@ type VaultItemPerformOperationParams struct {
 	// the page origin does not identify exactly one of them, and target_id when more
 	// than one open page has page_url. The extension selects fields; callers cannot
 	// supply selectors or secret values. Submission does not confirm website
-	// authentication.
+	// authentication. Returns 409 network_telemetry_enabled without filling while the
+	// browser captures network telemetry; turn it off with PATCH
+	// /browsers/{id_or_name}, then retry.
 	Of1pwFill *OnePasswordFillVaultItemOperationRequestParam `json:",inline"`
 	// This field is a request body variant, only one variant field can be set. Kernel
 	// encountered a recoverable error while linking this 1Password account. Use this
