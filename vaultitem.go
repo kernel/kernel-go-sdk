@@ -564,11 +564,13 @@ const (
 // inspection errors occur before any provider request and can be retried once the
 // browser is on the checkout page. Kernel cards accept browser_id but not
 // page_url: browser_id names the browser that will pay, which must have this vault
-// attached. For cards whose cardholder enters a fresh CVC on an encrypting card
-// form, Kernel tries to route that browser through the card vault's proxy as soon
-// as the CVC is entered, so authorize before the browser opens the payment step
-// and retrieve the card until fill is advertised before opening it. Other cards,
-// and any card whose routing fails, are routed at their first fill.
+// attached. Authorize does not need card-form fields or selectors. For cards whose
+// cardholder enters a fresh CVC on an encrypting card form, Kernel tries to route
+// that browser through the card vault's proxy as soon as the CVC is entered, so
+// when possible authorize and retrieve the card until fill is advertised before
+// opening the payment step, or reload/re-enter the payment step once fill is
+// advertised if it was already open. Other cards, and any card whose routing
+// fails, are routed at their first fill.
 //
 // The property Type is required.
 type AuthorizeVaultItemOperationRequestParam struct {
@@ -1986,7 +1988,8 @@ const (
 type ConfirmTransactionVaultItemOperationRequestParam struct {
 	// Actual transaction amount in minor units, no greater than the approved limit.
 	Amount int64 `json:"amount" api:"required"`
-	// Must match the approved purchase currency.
+	// Must match the approved purchase currency (case-insensitive ISO 4217 code,
+	// normalized to uppercase).
 	Currency string `json:"currency" api:"required"`
 	// Time the merchant outcome was observed.
 	OccurredAt time.Time `json:"occurred_at" api:"required" format:"date-time"`
@@ -10786,11 +10789,13 @@ type VaultItemPerformOperationParams struct {
 	// inspection errors occur before any provider request and can be retried once the
 	// browser is on the checkout page. Kernel cards accept browser_id but not
 	// page_url: browser_id names the browser that will pay, which must have this vault
-	// attached. For cards whose cardholder enters a fresh CVC on an encrypting card
-	// form, Kernel tries to route that browser through the card vault's proxy as soon
-	// as the CVC is entered, so authorize before the browser opens the payment step
-	// and retrieve the card until fill is advertised before opening it. Other cards,
-	// and any card whose routing fails, are routed at their first fill.
+	// attached. Authorize does not need card-form fields or selectors. For cards whose
+	// cardholder enters a fresh CVC on an encrypting card form, Kernel tries to route
+	// that browser through the card vault's proxy as soon as the CVC is entered, so
+	// when possible authorize and retrieve the card until fill is advertised before
+	// opening the payment step, or reload/re-enter the payment step once fill is
+	// advertised if it was already open. Other cards, and any card whose routing
+	// fails, are routed at their first fill.
 	OfAuthorize *AuthorizeVaultItemOperationRequestParam `json:",inline"`
 	// This field is a request body variant, only one variant field can be set.
 	// Explicitly prepare a fresh local verification session for the same Kernel Visa
