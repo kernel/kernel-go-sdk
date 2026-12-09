@@ -322,7 +322,8 @@ func (r *BrowserBandwidthParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Automatic CAPTCHA solving configuration.
+// Automatic CAPTCHA solving configuration. Deprecated alias of
+// BrowserChallengeHandling.
 type BrowserCaptchaSolver struct {
 	// Whether the browser automatically solves CAPTCHAs.
 	Enabled bool `json:"enabled" api:"required"`
@@ -349,7 +350,8 @@ func (r BrowserCaptchaSolver) ToParam() BrowserCaptchaSolverParam {
 	return param.Override[BrowserCaptchaSolverParam](json.RawMessage(r.RawJSON()))
 }
 
-// Automatic CAPTCHA solving configuration.
+// Automatic CAPTCHA solving configuration. Deprecated alias of
+// BrowserChallengeHandling.
 //
 // The property Enabled is required.
 type BrowserCaptchaSolverParam struct {
@@ -363,6 +365,51 @@ func (r BrowserCaptchaSolverParam) MarshalJSON() (data []byte, err error) {
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *BrowserCaptchaSolverParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Automatic challenge handling configuration, including CAPTCHA solving.
+type BrowserChallengeHandling struct {
+	// Whether the browser automatically handles challenges such as CAPTCHAs.
+	Enabled bool `json:"enabled" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Enabled     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BrowserChallengeHandling) RawJSON() string { return r.JSON.raw }
+func (r *BrowserChallengeHandling) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// ToParam converts this BrowserChallengeHandling to a
+// BrowserChallengeHandlingParam.
+//
+// Warning: the fields of the param type will not be present. ToParam should only
+// be used at the last possible moment before sending a request. Test for this with
+// BrowserChallengeHandlingParam.Overrides()
+func (r BrowserChallengeHandling) ToParam() BrowserChallengeHandlingParam {
+	return param.Override[BrowserChallengeHandlingParam](json.RawMessage(r.RawJSON()))
+}
+
+// Automatic challenge handling configuration, including CAPTCHA solving.
+//
+// The property Enabled is required.
+type BrowserChallengeHandlingParam struct {
+	// Whether the browser automatically handles challenges such as CAPTCHAs.
+	Enabled bool `json:"enabled" api:"required"`
+	paramObj
+}
+
+func (r BrowserChallengeHandlingParam) MarshalJSON() (data []byte, err error) {
+	type shadow BrowserChallengeHandlingParam
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BrowserChallengeHandlingParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -937,12 +984,13 @@ func (r *BrowserPoolRef) UnmarshalJSON(data []byte) error {
 type BrowserProxy struct {
 	// Selected proxy ID.
 	ID string `json:"id"`
-	// Proxy egress mode. direct forces no proxy. default uses Kernel's default stealth
-	// proxy for browsers with CAPTCHA solving enabled, including stealth browsers, or
-	// direct egress otherwise. default is primarily useful on browser update to
-	// restore the browser default after selected-proxy egress.
+	// Proxy egress mode. direct forces no proxy. auto uses Kernel's default stealth
+	// proxy for browsers with challenge handling enabled, including stealth browsers,
+	// or direct egress otherwise. auto is primarily useful on browser update to
+	// restore the browser default after selected-proxy egress. default is a deprecated
+	// alias of auto: it is still accepted in requests, and responses report auto.
 	//
-	// Any of "direct", "default".
+	// Any of "direct", "auto", "default".
 	Mode BrowserProxyMode `json:"mode"`
 	// Selected proxy name.
 	Name string `json:"name"`
@@ -963,25 +1011,26 @@ func (r *BrowserProxy) UnmarshalJSON(data []byte) error {
 }
 
 // Browser proxy configuration. Provide exactly one of mode, id, or name; an empty
-// object is invalid. Set mode to direct for no proxy. Set mode to default to use
-// Kernel's default stealth proxy for browsers with CAPTCHA solving enabled,
+// object is invalid. Set mode to direct for no proxy. Set mode to auto to use
+// Kernel's default stealth proxy for browsers with challenge handling enabled,
 // including stealth browsers, or direct egress otherwise. Select id or name to use
 // that proxy. The selected proxy must be in the same project as the browser. Names
 // must match exactly one active proxy; use id for stable references. Proxy
-// configuration changes only egress and does not change CAPTCHA solver behavior. A
-// browser using mode=direct keeps the CAPTCHA solver if it was enabled. When proxy
-// is omitted on browser creation, stealth browsers use Kernel's default stealth
-// proxy and other browsers use direct egress. When omitted on update, the current
-// configuration is unchanged.
+// configuration changes only egress and does not change challenge handling
+// behavior. A browser using mode=direct keeps challenge handling if it was
+// enabled. When proxy is omitted on browser creation, stealth browsers use
+// Kernel's default stealth proxy and other browsers use direct egress. When
+// omitted on update, the current configuration is unchanged.
 type BrowserProxyConfig struct {
 	// Proxy ID.
 	ID string `json:"id"`
-	// Proxy egress mode. direct forces no proxy. default uses Kernel's default stealth
-	// proxy for browsers with CAPTCHA solving enabled, including stealth browsers, or
-	// direct egress otherwise. default is primarily useful on browser update to
-	// restore the browser default after selected-proxy egress.
+	// Proxy egress mode. direct forces no proxy. auto uses Kernel's default stealth
+	// proxy for browsers with challenge handling enabled, including stealth browsers,
+	// or direct egress otherwise. auto is primarily useful on browser update to
+	// restore the browser default after selected-proxy egress. default is a deprecated
+	// alias of auto: it is still accepted in requests, and responses report auto.
 	//
-	// Any of "direct", "default".
+	// Any of "direct", "auto", "default".
 	Mode BrowserProxyMode `json:"mode"`
 	// Proxy name. Must match exactly one active proxy in the project.
 	Name string `json:"name"`
@@ -1011,27 +1060,28 @@ func (r BrowserProxyConfig) ToParam() BrowserProxyConfigParam {
 }
 
 // Browser proxy configuration. Provide exactly one of mode, id, or name; an empty
-// object is invalid. Set mode to direct for no proxy. Set mode to default to use
-// Kernel's default stealth proxy for browsers with CAPTCHA solving enabled,
+// object is invalid. Set mode to direct for no proxy. Set mode to auto to use
+// Kernel's default stealth proxy for browsers with challenge handling enabled,
 // including stealth browsers, or direct egress otherwise. Select id or name to use
 // that proxy. The selected proxy must be in the same project as the browser. Names
 // must match exactly one active proxy; use id for stable references. Proxy
-// configuration changes only egress and does not change CAPTCHA solver behavior. A
-// browser using mode=direct keeps the CAPTCHA solver if it was enabled. When proxy
-// is omitted on browser creation, stealth browsers use Kernel's default stealth
-// proxy and other browsers use direct egress. When omitted on update, the current
-// configuration is unchanged.
+// configuration changes only egress and does not change challenge handling
+// behavior. A browser using mode=direct keeps challenge handling if it was
+// enabled. When proxy is omitted on browser creation, stealth browsers use
+// Kernel's default stealth proxy and other browsers use direct egress. When
+// omitted on update, the current configuration is unchanged.
 type BrowserProxyConfigParam struct {
 	// Proxy ID.
 	ID param.Opt[string] `json:"id,omitzero"`
 	// Proxy name. Must match exactly one active proxy in the project.
 	Name param.Opt[string] `json:"name,omitzero"`
-	// Proxy egress mode. direct forces no proxy. default uses Kernel's default stealth
-	// proxy for browsers with CAPTCHA solving enabled, including stealth browsers, or
-	// direct egress otherwise. default is primarily useful on browser update to
-	// restore the browser default after selected-proxy egress.
+	// Proxy egress mode. direct forces no proxy. auto uses Kernel's default stealth
+	// proxy for browsers with challenge handling enabled, including stealth browsers,
+	// or direct egress otherwise. auto is primarily useful on browser update to
+	// restore the browser default after selected-proxy egress. default is a deprecated
+	// alias of auto: it is still accepted in requests, and responses report auto.
 	//
-	// Any of "direct", "default".
+	// Any of "direct", "auto", "default".
 	Mode BrowserProxyMode `json:"mode,omitzero"`
 	paramObj
 }
@@ -1044,14 +1094,16 @@ func (r *BrowserProxyConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Proxy egress mode. direct forces no proxy. default uses Kernel's default stealth
-// proxy for browsers with CAPTCHA solving enabled, including stealth browsers, or
-// direct egress otherwise. default is primarily useful on browser update to
-// restore the browser default after selected-proxy egress.
+// Proxy egress mode. direct forces no proxy. auto uses Kernel's default stealth
+// proxy for browsers with challenge handling enabled, including stealth browsers,
+// or direct egress otherwise. auto is primarily useful on browser update to
+// restore the browser default after selected-proxy egress. default is a deprecated
+// alias of auto: it is still accepted in requests, and responses report auto.
 type BrowserProxyMode string
 
 const (
 	BrowserProxyModeDirect  BrowserProxyMode = "direct"
+	BrowserProxyModeAuto    BrowserProxyMode = "auto"
 	BrowserProxyModeDefault BrowserProxyMode = "default"
 )
 
@@ -1388,7 +1440,9 @@ func (r *VaultReferenceParam) UnmarshalJSON(data []byte) error {
 }
 
 type BrowserNewResponse struct {
-	// Automatic CAPTCHA solving configuration.
+	// Deprecated alias of challenge_handling. Always reports the same value.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver" api:"required"`
 	// Websocket URL for Chrome DevTools Protocol connections to the browser session
 	CdpWsURL string `json:"cdp_ws_url" api:"required"`
@@ -1406,10 +1460,10 @@ type BrowserNewResponse struct {
 	Region BrowserNewResponseRegion `json:"region" api:"required"`
 	// Unique identifier for the browser session
 	SessionID string `json:"session_id" api:"required"`
-	// Whether the browser session has CAPTCHA solving enabled, in which case
-	// proxy.mode=default uses Kernel's default stealth proxy. A browser created with
-	// only captcha_solver reports true with proxy.mode=direct. Deprecated in favor of
-	// captcha_solver and proxy.
+	// Whether the browser session has challenge handling enabled, in which case
+	// proxy.mode=auto uses Kernel's default stealth proxy. A browser created with only
+	// challenge_handling reports true with proxy.mode=direct. Deprecated in favor of
+	// challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth" api:"required"`
@@ -1422,6 +1476,8 @@ type BrowserNewResponse struct {
 	// Remote URL for live viewing the browser session. Only available for non-headless
 	// browsers.
 	BrowserLiveViewURL string `json:"browser_live_view_url"`
+	// Automatic challenge handling configuration, including CAPTCHA solving.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Custom Chrome enterprise policy overrides that were applied to this browser
 	// session, if any. Echoed back for verification. Keys are Chrome enterprise policy
 	// names.
@@ -1524,6 +1580,7 @@ type BrowserNewResponse struct {
 		WebdriverWsURL            respjson.Field
 		BaseURL                   respjson.Field
 		BrowserLiveViewURL        respjson.Field
+		ChallengeHandling         respjson.Field
 		ChromePolicy              respjson.Field
 		Cost                      respjson.Field
 		DeletedAt                 respjson.Field
@@ -1610,7 +1667,9 @@ const (
 )
 
 type BrowserGetResponse struct {
-	// Automatic CAPTCHA solving configuration.
+	// Deprecated alias of challenge_handling. Always reports the same value.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver" api:"required"`
 	// Websocket URL for Chrome DevTools Protocol connections to the browser session
 	CdpWsURL string `json:"cdp_ws_url" api:"required"`
@@ -1628,10 +1687,10 @@ type BrowserGetResponse struct {
 	Region BrowserGetResponseRegion `json:"region" api:"required"`
 	// Unique identifier for the browser session
 	SessionID string `json:"session_id" api:"required"`
-	// Whether the browser session has CAPTCHA solving enabled, in which case
-	// proxy.mode=default uses Kernel's default stealth proxy. A browser created with
-	// only captcha_solver reports true with proxy.mode=direct. Deprecated in favor of
-	// captcha_solver and proxy.
+	// Whether the browser session has challenge handling enabled, in which case
+	// proxy.mode=auto uses Kernel's default stealth proxy. A browser created with only
+	// challenge_handling reports true with proxy.mode=direct. Deprecated in favor of
+	// challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth" api:"required"`
@@ -1644,6 +1703,8 @@ type BrowserGetResponse struct {
 	// Remote URL for live viewing the browser session. Only available for non-headless
 	// browsers.
 	BrowserLiveViewURL string `json:"browser_live_view_url"`
+	// Automatic challenge handling configuration, including CAPTCHA solving.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Custom Chrome enterprise policy overrides that were applied to this browser
 	// session, if any. Echoed back for verification. Keys are Chrome enterprise policy
 	// names.
@@ -1746,6 +1807,7 @@ type BrowserGetResponse struct {
 		WebdriverWsURL            respjson.Field
 		BaseURL                   respjson.Field
 		BrowserLiveViewURL        respjson.Field
+		ChallengeHandling         respjson.Field
 		ChromePolicy              respjson.Field
 		Cost                      respjson.Field
 		DeletedAt                 respjson.Field
@@ -1832,7 +1894,9 @@ const (
 )
 
 type BrowserUpdateResponse struct {
-	// Automatic CAPTCHA solving configuration.
+	// Deprecated alias of challenge_handling. Always reports the same value.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver" api:"required"`
 	// Websocket URL for Chrome DevTools Protocol connections to the browser session
 	CdpWsURL string `json:"cdp_ws_url" api:"required"`
@@ -1850,10 +1914,10 @@ type BrowserUpdateResponse struct {
 	Region BrowserUpdateResponseRegion `json:"region" api:"required"`
 	// Unique identifier for the browser session
 	SessionID string `json:"session_id" api:"required"`
-	// Whether the browser session has CAPTCHA solving enabled, in which case
-	// proxy.mode=default uses Kernel's default stealth proxy. A browser created with
-	// only captcha_solver reports true with proxy.mode=direct. Deprecated in favor of
-	// captcha_solver and proxy.
+	// Whether the browser session has challenge handling enabled, in which case
+	// proxy.mode=auto uses Kernel's default stealth proxy. A browser created with only
+	// challenge_handling reports true with proxy.mode=direct. Deprecated in favor of
+	// challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth" api:"required"`
@@ -1866,6 +1930,8 @@ type BrowserUpdateResponse struct {
 	// Remote URL for live viewing the browser session. Only available for non-headless
 	// browsers.
 	BrowserLiveViewURL string `json:"browser_live_view_url"`
+	// Automatic challenge handling configuration, including CAPTCHA solving.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Custom Chrome enterprise policy overrides that were applied to this browser
 	// session, if any. Echoed back for verification. Keys are Chrome enterprise policy
 	// names.
@@ -1968,6 +2034,7 @@ type BrowserUpdateResponse struct {
 		WebdriverWsURL            respjson.Field
 		BaseURL                   respjson.Field
 		BrowserLiveViewURL        respjson.Field
+		ChallengeHandling         respjson.Field
 		ChromePolicy              respjson.Field
 		Cost                      respjson.Field
 		DeletedAt                 respjson.Field
@@ -2054,7 +2121,9 @@ const (
 )
 
 type BrowserListResponse struct {
-	// Automatic CAPTCHA solving configuration.
+	// Deprecated alias of challenge_handling. Always reports the same value.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver" api:"required"`
 	// Websocket URL for Chrome DevTools Protocol connections to the browser session
 	CdpWsURL string `json:"cdp_ws_url" api:"required"`
@@ -2072,10 +2141,10 @@ type BrowserListResponse struct {
 	Region BrowserListResponseRegion `json:"region" api:"required"`
 	// Unique identifier for the browser session
 	SessionID string `json:"session_id" api:"required"`
-	// Whether the browser session has CAPTCHA solving enabled, in which case
-	// proxy.mode=default uses Kernel's default stealth proxy. A browser created with
-	// only captcha_solver reports true with proxy.mode=direct. Deprecated in favor of
-	// captcha_solver and proxy.
+	// Whether the browser session has challenge handling enabled, in which case
+	// proxy.mode=auto uses Kernel's default stealth proxy. A browser created with only
+	// challenge_handling reports true with proxy.mode=direct. Deprecated in favor of
+	// challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth" api:"required"`
@@ -2088,6 +2157,8 @@ type BrowserListResponse struct {
 	// Remote URL for live viewing the browser session. Only available for non-headless
 	// browsers.
 	BrowserLiveViewURL string `json:"browser_live_view_url"`
+	// Automatic challenge handling configuration, including CAPTCHA solving.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Custom Chrome enterprise policy overrides that were applied to this browser
 	// session, if any. Echoed back for verification. Keys are Chrome enterprise policy
 	// names.
@@ -2190,6 +2261,7 @@ type BrowserListResponse struct {
 		WebdriverWsURL            respjson.Field
 		BaseURL                   respjson.Field
 		BrowserLiveViewURL        respjson.Field
+		ChallengeHandling         respjson.Field
 		ChromePolicy              respjson.Field
 		Cost                      respjson.Field
 		DeletedAt                 respjson.Field
@@ -2334,10 +2406,11 @@ type BrowserNewParams struct {
 	// best-effort, so navigation failures do not prevent the session from being
 	// created.
 	StartURL param.Opt[string] `json:"start_url,omitzero"`
-	// If true, enables the CAPTCHA solver and, when proxy is omitted, uses Kernel's
+	// If true, enables challenge handling and, when proxy is omitted, uses Kernel's
 	// default stealth proxy. Defaults to false. Equivalent to
-	// captcha_solver.enabled=true with proxy.mode=default. Cannot be combined with
-	// captcha_solver.enabled=false. Deprecated in favor of captcha_solver and proxy.
+	// challenge_handling.enabled=true with proxy.mode=auto. Cannot be combined with
+	// challenge_handling.enabled=false. Deprecated in favor of challenge_handling and
+	// proxy.
 	Stealth param.Opt[bool] `json:"stealth,omitzero"`
 	// The number of seconds of inactivity before the browser session is terminated.
 	// Activity includes CDP connections and live view connections. Defaults to 60
@@ -2355,10 +2428,13 @@ type BrowserNewParams struct {
 	// Can be changed later with PATCH /browsers/{id_or_name}. Not supported on macOS
 	// browsers. The limits are not returned in browser responses.
 	Bandwidth BrowserBandwidthParam `json:"bandwidth,omitzero"`
-	// Automatic CAPTCHA solving. Disabled by default. Enabling it does not select a
-	// proxy: when proxy is omitted, the browser uses direct egress unless
-	// stealth=true.
+	// Deprecated alias of challenge_handling. Cannot be combined with a different
+	// challenge_handling value.
 	CaptchaSolver BrowserCaptchaSolverParam `json:"captcha_solver,omitzero"`
+	// Automatic challenge handling, including CAPTCHA solving. Disabled by default.
+	// Enabling it does not select a proxy: when proxy is omitted, the browser uses
+	// direct egress unless stealth=true.
+	ChallengeHandling BrowserChallengeHandlingParam `json:"challenge_handling,omitzero"`
 	// Custom Chrome enterprise policy overrides applied to this browser session. Keys
 	// are Chrome enterprise policy names; values must match their expected types.
 	// Blocked: kernel-managed policies (extensions, proxy, CDP/automation). See
@@ -2368,7 +2444,7 @@ type BrowserNewParams struct {
 	Extensions []shared.BrowserExtensionParam `json:"extensions,omitzero"`
 	// Closed beta: contact Kernel to enable fingerprint overrides for your
 	// organization. Overrides browser attributes presented to websites for this
-	// session. Supports linux and macos and requires captcha_solver.enabled=true,
+	// session. Supports linux and macos and requires challenge_handling.enabled=true,
 	// headless=false, gpu=false, and default memory. Omit to preserve the default
 	// browser behavior.
 	Fingerprint BrowserFingerprintParam `json:"fingerprint,omitzero"`
@@ -2399,12 +2475,12 @@ type BrowserNewParams struct {
 	// specified, the matching profile will be loaded into the browser session.
 	// Profiles must be created beforehand.
 	Profile shared.BrowserProfileParam `json:"profile,omitzero"`
-	// Proxy configuration for the browser session. Cannot be combined with proxy_id.
-	// Omit to use direct egress, or Kernel's default stealth proxy when stealth=true.
-	// Set mode to direct to force direct egress. Set mode to default to use Kernel's
-	// default stealth proxy when captcha_solver.enabled=true, or direct egress
-	// otherwise. Select id or name to use that proxy. Proxy selection does not change
-	// CAPTCHA solver behavior.
+	// Proxy configuration for the browser session. Provide exactly one of mode, id, or
+	// name. Cannot be combined with proxy_id. Omit to use direct egress, or Kernel's
+	// default stealth proxy when stealth=true. Set mode to direct to force direct
+	// egress. Set mode to auto to use Kernel's default stealth proxy when
+	// challenge_handling.enabled=true, or direct egress otherwise. Select id or name
+	// to use that proxy. Proxy selection does not change challenge handling behavior.
 	Proxy BrowserProxyConfigParam `json:"proxy,omitzero"`
 	// Geographic region for the browser session. It is fixed once the session is
 	// created. Region selection requires a Start-Up or Enterprise plan, defaults to
@@ -2597,11 +2673,14 @@ type BrowserUpdateParams struct {
 	// ID of the proxy to use. Omit to leave unchanged, set to empty string to remove
 	// proxy. Deprecated in favor of proxy.
 	ProxyID param.Opt[string] `json:"proxy_id,omitzero"`
-	// Enable or disable the browser's CAPTCHA solver immediately, without restarting
-	// the browser or interrupting the current page. Omit to leave the solver
-	// unchanged. Only available for browsers created with the CAPTCHA solver, and for
-	// macOS browsers.
+	// Deprecated alias of challenge_handling_enabled. Cannot be combined with a
+	// different challenge_handling_enabled value.
 	CaptchaSolverEnabled param.Opt[bool] `json:"captcha_solver_enabled,omitzero"`
+	// Enable or disable the browser's challenge handling immediately, without
+	// restarting the browser or interrupting the current page. Omit to leave it
+	// unchanged. Only available for browsers created with challenge handling, and for
+	// macOS browsers.
+	ChallengeHandlingEnabled param.Opt[bool] `json:"challenge_handling_enabled,omitzero"`
 	// If true, stealth browsers connect directly instead of using the default stealth
 	// proxy. Deprecated in favor of proxy.mode.
 	DisableDefaultProxy param.Opt[bool] `json:"disable_default_proxy,omitzero"`
@@ -2639,11 +2718,12 @@ type BrowserUpdateParams struct {
 	// Profile to load into the browser session. Only allowed if the session does not
 	// already have a profile loaded.
 	Profile shared.BrowserProfileParam `json:"profile,omitzero"`
-	// Proxy configuration to apply. Omit to leave the current configuration unchanged.
-	// Cannot be combined with proxy_id or disable_default_proxy. Set mode to direct to
-	// switch to direct egress. Set mode to default to use Kernel's default stealth
-	// proxy for a browser with CAPTCHA solving enabled, or direct egress otherwise.
-	// Updating proxy does not change CAPTCHA solver behavior.
+	// Proxy configuration to apply. Provide exactly one of mode, id, or name. Omit to
+	// leave the current configuration unchanged. Cannot be combined with proxy_id or
+	// disable_default_proxy. Set mode to direct to switch to direct egress. Set mode
+	// to auto to use Kernel's default stealth proxy for a browser with challenge
+	// handling enabled, or direct egress otherwise. Updating proxy does not change
+	// challenge handling behavior.
 	Proxy BrowserProxyConfigParam `json:"proxy,omitzero"`
 	// User-defined key-value tags for the browser session. Omit to leave unchanged.
 	// Provide a map to replace the entire tag set (full replace, not a merge). Set to

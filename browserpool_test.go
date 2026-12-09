@@ -32,6 +32,9 @@ func TestBrowserPoolNewWithOptionalParams(t *testing.T) {
 		CaptchaSolver: kernel.BrowserCaptchaSolverParam{
 			Enabled: true,
 		},
+		ChallengeHandling: kernel.BrowserChallengeHandlingParam{
+			Enabled: true,
+		},
 		ChromePolicy: map[string]any{
 			"foo": "bar",
 		},
@@ -178,6 +181,9 @@ func TestBrowserPoolUpdateWithOptionalParams(t *testing.T) {
 		"id_or_name",
 		kernel.BrowserPoolUpdateParams{
 			CaptchaSolver: kernel.BrowserCaptchaSolverParam{
+				Enabled: true,
+			},
+			ChallengeHandling: kernel.BrowserChallengeHandlingParam{
 				Enabled: true,
 			},
 			ChromePolicy: map[string]any{

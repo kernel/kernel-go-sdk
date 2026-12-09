@@ -1033,19 +1033,24 @@ func (r *ManagedAuthSignInOption) UnmarshalJSON(data []byte) error {
 // connection. Managed auth controls the profile, headless mode, timeout, start
 // URL, kiosk mode, and viewport.
 type ManagedAuthBrowserConfig struct {
-	// Automatic CAPTCHA solving for managed auth browser sessions. When provided
-	// without stealth, stealth no longer defaults to true. Enabling it does not select
-	// a proxy: a connection on direct egress stays there; set proxy.mode=default for
-	// Kernel's default stealth proxy. Turning it off on a connection that uses
-	// Kernel's default stealth proxy moves it to direct egress. Omit on update to keep
-	// the current setting, or on login to inherit it.
+	// Deprecated alias of challenge_handling. Cannot be combined with a different
+	// challenge_handling value. Responses report the same value as challenge_handling.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver"`
+	// Automatic challenge handling, including CAPTCHA solving, for managed auth
+	// browser sessions. When provided without stealth, stealth no longer defaults to
+	// true. Enabling it does not select a proxy: a connection on direct egress stays
+	// there; set proxy.mode=auto for Kernel's default stealth proxy. Turning it off on
+	// a connection that uses Kernel's default stealth proxy moves it to direct egress.
+	// Omit on update to keep the current setting, or on login to inherit it.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Browser locale for the connection's login, reauthentication, and health-check
 	// sessions. Set on create or update; not supported on login.
 	Location ManagedAuthBrowserLocation `json:"location"`
-	// Proxy configuration for managed auth browser sessions. Omit on create to derive
-	// the default from stealth, or on update and login to preserve or inherit the
-	// connection default.
+	// Proxy configuration for managed auth browser sessions. Provide exactly one of
+	// mode, id, or name. Omit on create to derive the default from stealth, or on
+	// update and login to preserve or inherit the connection default.
 	Proxy BrowserProxyConfig `json:"proxy"`
 	// Browser region. Omit on create to use us-east, on update to keep the current
 	// region, or on login to inherit it. Login overrides apply only to that login.
@@ -1053,13 +1058,13 @@ type ManagedAuthBrowserConfig struct {
 	//
 	// Any of "us-east", "us-west", "eu-west", "ap-southeast".
 	Region ManagedAuthBrowserConfigRegion `json:"region"`
-	// Whether managed auth browser sessions use stealth mode: CAPTCHA solving with
+	// Whether managed auth browser sessions use stealth mode: challenge handling with
 	// Kernel's default stealth proxy unless proxy is set. Defaults to true when
-	// neither stealth nor captcha_solver is provided. Cannot be combined with
-	// captcha_solver.enabled=false. Setting it does not change an existing proxy,
-	// including direct egress; use proxy.mode=default for Kernel's default stealth
-	// proxy. Reports true for a connection with only captcha_solver enabled; proxy
-	// shows its egress. Deprecated in favor of captcha_solver and proxy.
+	// neither stealth nor challenge_handling is provided. Cannot be combined with
+	// challenge_handling.enabled=false. Setting it does not change an existing proxy,
+	// including direct egress; use proxy.mode=auto for Kernel's default stealth proxy.
+	// Reports true for a connection with only challenge_handling enabled; proxy shows
+	// its egress. Deprecated in favor of challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth"`
@@ -1067,14 +1072,15 @@ type ManagedAuthBrowserConfig struct {
 	Telemetry ManagedAuthBrowserConfigTelemetry `json:"telemetry" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver respjson.Field
-		Location      respjson.Field
-		Proxy         respjson.Field
-		Region        respjson.Field
-		Stealth       respjson.Field
-		Telemetry     respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		CaptchaSolver     respjson.Field
+		ChallengeHandling respjson.Field
+		Location          respjson.Field
+		Proxy             respjson.Field
+		Region            respjson.Field
+		Stealth           respjson.Field
+		Telemetry         respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1238,31 +1244,36 @@ func (r *ManagedAuthBrowserConfigTelemetryStorage) UnmarshalJSON(data []byte) er
 // connection. Managed auth controls the profile, headless mode, timeout, start
 // URL, kiosk mode, and viewport.
 type ManagedAuthBrowserConfigParam struct {
-	// Whether managed auth browser sessions use stealth mode: CAPTCHA solving with
+	// Whether managed auth browser sessions use stealth mode: challenge handling with
 	// Kernel's default stealth proxy unless proxy is set. Defaults to true when
-	// neither stealth nor captcha_solver is provided. Cannot be combined with
-	// captcha_solver.enabled=false. Setting it does not change an existing proxy,
-	// including direct egress; use proxy.mode=default for Kernel's default stealth
-	// proxy. Reports true for a connection with only captcha_solver enabled; proxy
-	// shows its egress. Deprecated in favor of captcha_solver and proxy.
+	// neither stealth nor challenge_handling is provided. Cannot be combined with
+	// challenge_handling.enabled=false. Setting it does not change an existing proxy,
+	// including direct egress; use proxy.mode=auto for Kernel's default stealth proxy.
+	// Reports true for a connection with only challenge_handling enabled; proxy shows
+	// its egress. Deprecated in favor of challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth param.Opt[bool] `json:"stealth,omitzero"`
 	// Browser telemetry configuration using the same semantics as browser create.
 	Telemetry ManagedAuthBrowserConfigTelemetryParam `json:"telemetry,omitzero"`
-	// Automatic CAPTCHA solving for managed auth browser sessions. When provided
-	// without stealth, stealth no longer defaults to true. Enabling it does not select
-	// a proxy: a connection on direct egress stays there; set proxy.mode=default for
-	// Kernel's default stealth proxy. Turning it off on a connection that uses
-	// Kernel's default stealth proxy moves it to direct egress. Omit on update to keep
-	// the current setting, or on login to inherit it.
+	// Deprecated alias of challenge_handling. Cannot be combined with a different
+	// challenge_handling value. Responses report the same value as challenge_handling.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolverParam `json:"captcha_solver,omitzero"`
+	// Automatic challenge handling, including CAPTCHA solving, for managed auth
+	// browser sessions. When provided without stealth, stealth no longer defaults to
+	// true. Enabling it does not select a proxy: a connection on direct egress stays
+	// there; set proxy.mode=auto for Kernel's default stealth proxy. Turning it off on
+	// a connection that uses Kernel's default stealth proxy moves it to direct egress.
+	// Omit on update to keep the current setting, or on login to inherit it.
+	ChallengeHandling BrowserChallengeHandlingParam `json:"challenge_handling,omitzero"`
 	// Browser locale for the connection's login, reauthentication, and health-check
 	// sessions. Set on create or update; not supported on login.
 	Location ManagedAuthBrowserLocationParam `json:"location,omitzero"`
-	// Proxy configuration for managed auth browser sessions. Omit on create to derive
-	// the default from stealth, or on update and login to preserve or inherit the
-	// connection default.
+	// Proxy configuration for managed auth browser sessions. Provide exactly one of
+	// mode, id, or name. Omit on create to derive the default from stealth, or on
+	// update and login to preserve or inherit the connection default.
 	Proxy BrowserProxyConfigParam `json:"proxy,omitzero"`
 	// Browser region. Omit on create to use us-east, on update to keep the current
 	// region, or on login to inherit it. Login overrides apply only to that login.
