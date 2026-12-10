@@ -375,9 +375,13 @@ type ManagedAuth struct {
 	// Fields awaiting input (present when flow_step=awaiting_input; may also be
 	// present with awaiting_external_action as fallback actions)
 	DiscoveredFields []ManagedAuthDiscoveredField `json:"discovered_fields" api:"nullable"`
-	// Machine-readable error code (present when flow_status=failed)
+	// Machine-readable error code from ManagedAuthErrorCode (present when
+	// flow_status=FAILED or EXPIRED)
 	ErrorCode string `json:"error_code" api:"nullable"`
-	// Error message (present when flow_status=failed)
+	// Scrubbed 1-sentence UI-blocker reason for the latest failed attempt. Omitted for
+	// BAA and ZDR organizations.
+	ErrorDetail string `json:"error_detail" api:"nullable"`
+	// Error message (present when flow_status=FAILED or EXPIRED)
 	ErrorMessage string `json:"error_message" api:"nullable"`
 	// Instructions for external action (present when
 	// flow_step=awaiting_external_action)
@@ -439,6 +443,8 @@ type ManagedAuth struct {
 	// `flow_expires_at` when a flow is still in progress because health checks
 	// continue to run in parallel.
 	LastAuthCheckAt time.Time `json:"last_auth_check_at" format:"date-time"`
+	// Latest recorded health check for an auth connection.
+	LastHealthCheck ManagedAuthHealthCheckSummary `json:"last_health_check" api:"nullable"`
 	// Browser live view URL for debugging (present when flow in progress)
 	LiveViewURL string `json:"live_view_url" api:"nullable" format:"uri"`
 	// Optional login page URL to skip discovery
@@ -446,9 +452,16 @@ type ManagedAuth struct {
 	// MFA method options (present when flow_step=awaiting_input; may also be present
 	// with awaiting_external_action as fallback actions)
 	MfaOptions []ManagedAuthMfaOption `json:"mfa_options" api:"nullable"`
+	// Stripped page URL where the latest failed attempt stopped (query and fragment
+	// removed; host-only for BAA and ZDR organizations).
+	PageURL string `json:"page_url" api:"nullable"`
 	// SSO buttons available (present when flow_step=awaiting_input; may also be
 	// present with awaiting_external_action as fallback actions)
 	PendingSSOButtons []ManagedAuthPendingSSOButton `json:"pending_sso_buttons" api:"nullable"`
+	// Phase of a managed auth attempt where it stopped.
+	//
+	// Any of "navigate_to_login", "log_in", "check_logged_in".
+	Phase ManagedAuthPhase `json:"phase" api:"nullable"`
 	// URL where the browser landed after successful login
 	PostLoginURL string `json:"post_login_url" format:"uri"`
 	// Deprecated. Read browser.proxy instead. Retained during migration for existing
@@ -485,6 +498,7 @@ type ManagedAuth struct {
 		Credential                   respjson.Field
 		DiscoveredFields             respjson.Field
 		ErrorCode                    respjson.Field
+		ErrorDetail                  respjson.Field
 		ErrorMessage                 respjson.Field
 		ExternalActionMessage        respjson.Field
 		Fields                       respjson.Field
@@ -499,10 +513,13 @@ type ManagedAuth struct {
 		InteractionID                respjson.Field
 		LastAuthAt                   respjson.Field
 		LastAuthCheckAt              respjson.Field
+		LastHealthCheck              respjson.Field
 		LiveViewURL                  respjson.Field
 		LoginURL                     respjson.Field
 		MfaOptions                   respjson.Field
+		PageURL                      respjson.Field
 		PendingSSOButtons            respjson.Field
+		Phase                        respjson.Field
 		PostLoginURL                 respjson.Field
 		ProxyID                      respjson.Field
 		SignInOptions                respjson.Field
@@ -1016,19 +1033,24 @@ func (r *ManagedAuthSignInOption) UnmarshalJSON(data []byte) error {
 // connection. Managed auth controls the profile, headless mode, timeout, start
 // URL, kiosk mode, and viewport.
 type ManagedAuthBrowserConfig struct {
-	// Automatic CAPTCHA solving for managed auth browser sessions. When provided
-	// without stealth, stealth no longer defaults to true. Enabling it does not select
-	// a proxy: a connection on direct egress stays there; set proxy.mode=default for
-	// Kernel's default stealth proxy. Turning it off on a connection that uses
-	// Kernel's default stealth proxy moves it to direct egress. Omit on update to keep
-	// the current setting, or on login to inherit it.
+	// Deprecated alias of challenge_handling. Cannot be combined with a different
+	// challenge_handling value. Responses report the same value as challenge_handling.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver"`
+	// Automatic challenge handling, including CAPTCHA solving, for managed auth
+	// browser sessions. When provided without stealth, stealth no longer defaults to
+	// true. Enabling it does not select a proxy: a connection on direct egress stays
+	// there; set proxy.mode=auto for Kernel's default stealth proxy. Turning it off on
+	// a connection that uses Kernel's default stealth proxy moves it to direct egress.
+	// Omit on update to keep the current setting, or on login to inherit it.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Browser locale for the connection's login, reauthentication, and health-check
 	// sessions. Set on create or update; not supported on login.
 	Location ManagedAuthBrowserLocation `json:"location"`
-	// Proxy configuration for managed auth browser sessions. Omit on create to derive
-	// the default from stealth, or on update and login to preserve or inherit the
-	// connection default.
+	// Proxy configuration for managed auth browser sessions. Provide exactly one of
+	// mode, id, or name. Omit on create to derive the default from stealth, or on
+	// update and login to preserve or inherit the connection default.
 	Proxy BrowserProxyConfig `json:"proxy"`
 	// Browser region. Omit on create to use us-east, on update to keep the current
 	// region, or on login to inherit it. Login overrides apply only to that login.
@@ -1036,13 +1058,13 @@ type ManagedAuthBrowserConfig struct {
 	//
 	// Any of "us-east", "us-west", "eu-west", "ap-southeast".
 	Region ManagedAuthBrowserConfigRegion `json:"region"`
-	// Whether managed auth browser sessions use stealth mode: CAPTCHA solving with
+	// Whether managed auth browser sessions use stealth mode: challenge handling with
 	// Kernel's default stealth proxy unless proxy is set. Defaults to true when
-	// neither stealth nor captcha_solver is provided. Cannot be combined with
-	// captcha_solver.enabled=false. Setting it does not change an existing proxy,
-	// including direct egress; use proxy.mode=default for Kernel's default stealth
-	// proxy. Reports true for a connection with only captcha_solver enabled; proxy
-	// shows its egress. Deprecated in favor of captcha_solver and proxy.
+	// neither stealth nor challenge_handling is provided. Cannot be combined with
+	// challenge_handling.enabled=false. Setting it does not change an existing proxy,
+	// including direct egress; use proxy.mode=auto for Kernel's default stealth proxy.
+	// Reports true for a connection with only challenge_handling enabled; proxy shows
+	// its egress. Deprecated in favor of challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth"`
@@ -1050,14 +1072,15 @@ type ManagedAuthBrowserConfig struct {
 	Telemetry ManagedAuthBrowserConfigTelemetry `json:"telemetry" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CaptchaSolver respjson.Field
-		Location      respjson.Field
-		Proxy         respjson.Field
-		Region        respjson.Field
-		Stealth       respjson.Field
-		Telemetry     respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		CaptchaSolver     respjson.Field
+		ChallengeHandling respjson.Field
+		Location          respjson.Field
+		Proxy             respjson.Field
+		Region            respjson.Field
+		Stealth           respjson.Field
+		Telemetry         respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1221,31 +1244,36 @@ func (r *ManagedAuthBrowserConfigTelemetryStorage) UnmarshalJSON(data []byte) er
 // connection. Managed auth controls the profile, headless mode, timeout, start
 // URL, kiosk mode, and viewport.
 type ManagedAuthBrowserConfigParam struct {
-	// Whether managed auth browser sessions use stealth mode: CAPTCHA solving with
+	// Whether managed auth browser sessions use stealth mode: challenge handling with
 	// Kernel's default stealth proxy unless proxy is set. Defaults to true when
-	// neither stealth nor captcha_solver is provided. Cannot be combined with
-	// captcha_solver.enabled=false. Setting it does not change an existing proxy,
-	// including direct egress; use proxy.mode=default for Kernel's default stealth
-	// proxy. Reports true for a connection with only captcha_solver enabled; proxy
-	// shows its egress. Deprecated in favor of captcha_solver and proxy.
+	// neither stealth nor challenge_handling is provided. Cannot be combined with
+	// challenge_handling.enabled=false. Setting it does not change an existing proxy,
+	// including direct egress; use proxy.mode=auto for Kernel's default stealth proxy.
+	// Reports true for a connection with only challenge_handling enabled; proxy shows
+	// its egress. Deprecated in favor of challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth param.Opt[bool] `json:"stealth,omitzero"`
 	// Browser telemetry configuration using the same semantics as browser create.
 	Telemetry ManagedAuthBrowserConfigTelemetryParam `json:"telemetry,omitzero"`
-	// Automatic CAPTCHA solving for managed auth browser sessions. When provided
-	// without stealth, stealth no longer defaults to true. Enabling it does not select
-	// a proxy: a connection on direct egress stays there; set proxy.mode=default for
-	// Kernel's default stealth proxy. Turning it off on a connection that uses
-	// Kernel's default stealth proxy moves it to direct egress. Omit on update to keep
-	// the current setting, or on login to inherit it.
+	// Deprecated alias of challenge_handling. Cannot be combined with a different
+	// challenge_handling value. Responses report the same value as challenge_handling.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolverParam `json:"captcha_solver,omitzero"`
+	// Automatic challenge handling, including CAPTCHA solving, for managed auth
+	// browser sessions. When provided without stealth, stealth no longer defaults to
+	// true. Enabling it does not select a proxy: a connection on direct egress stays
+	// there; set proxy.mode=auto for Kernel's default stealth proxy. Turning it off on
+	// a connection that uses Kernel's default stealth proxy moves it to direct egress.
+	// Omit on update to keep the current setting, or on login to inherit it.
+	ChallengeHandling BrowserChallengeHandlingParam `json:"challenge_handling,omitzero"`
 	// Browser locale for the connection's login, reauthentication, and health-check
 	// sessions. Set on create or update; not supported on login.
 	Location ManagedAuthBrowserLocationParam `json:"location,omitzero"`
-	// Proxy configuration for managed auth browser sessions. Omit on create to derive
-	// the default from stealth, or on update and login to preserve or inherit the
-	// connection default.
+	// Proxy configuration for managed auth browser sessions. Provide exactly one of
+	// mode, id, or name. Omit on create to derive the default from stealth, or on
+	// update and login to preserve or inherit the connection default.
 	Proxy BrowserProxyConfigParam `json:"proxy,omitzero"`
 	// Browser region. Omit on create to use us-east, on update to keep the current
 	// region, or on login to inherit it. Login overrides apply only to that login.
@@ -1669,14 +1697,111 @@ func (r *ManagedAuthCreateRequestProxyParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Strongest visible session evidence reported by the health-check verifier.
+type ManagedAuthHealthCheckEvidence string
+
+const (
+	ManagedAuthHealthCheckEvidencePrivateUserContent ManagedAuthHealthCheckEvidence = "private_user_content"
+	ManagedAuthHealthCheckEvidenceSignedInIdentity   ManagedAuthHealthCheckEvidence = "signed_in_identity"
+	ManagedAuthHealthCheckEvidenceLogoutControl      ManagedAuthHealthCheckEvidence = "logout_control"
+	ManagedAuthHealthCheckEvidenceLoginForm          ManagedAuthHealthCheckEvidence = "login_form"
+	ManagedAuthHealthCheckEvidenceSignInControl      ManagedAuthHealthCheckEvidence = "sign_in_control"
+	ManagedAuthHealthCheckEvidenceNone               ManagedAuthHealthCheckEvidence = "none"
+)
+
+// Verifier outcome for a managed auth health check, separate from connection
+// status changes.
+type ManagedAuthHealthCheckResult string
+
+const (
+	ManagedAuthHealthCheckResultSucceeded    ManagedAuthHealthCheckResult = "SUCCEEDED"
+	ManagedAuthHealthCheckResultSignedOut    ManagedAuthHealthCheckResult = "SIGNED_OUT"
+	ManagedAuthHealthCheckResultInconclusive ManagedAuthHealthCheckResult = "INCONCLUSIVE"
+	ManagedAuthHealthCheckResultFailed       ManagedAuthHealthCheckResult = "FAILED"
+)
+
+// Latest recorded health check for an auth connection.
+type ManagedAuthHealthCheckSummary struct {
+	// Identifier of the health check record.
+	ID string `json:"id" api:"required"`
+	// When the health check ran.
+	At time.Time `json:"at" api:"required" format:"date-time"`
+	// Connection status after the health check (AUTHENTICATED or NEEDS_AUTH).
+	// INCONCLUSIVE and transient FAILED checks retain the connection's prior status
+	// (including AUTHENTICATED), while terminal configuration failures set NEEDS_AUTH;
+	// check `result` for the check outcome.
+	//
+	// Any of "AUTHENTICATED", "NEEDS_AUTH".
+	Status ManagedAuthHealthCheckSummaryStatus `json:"status" api:"required"`
+	// Canonical error code when result is FAILED.
+	ErrorCode string `json:"error_code"`
+	// Strongest visible session evidence reported by the health-check verifier.
+	//
+	// Any of "private_user_content", "signed_in_identity", "logout_control",
+	// "login_form", "sign_in_control", "none".
+	Evidence ManagedAuthHealthCheckEvidence `json:"evidence"`
+	// Stripped page URL checked (query and fragment removed; host-only for BAA and ZDR
+	// organizations).
+	PageURL string `json:"page_url"`
+	// Replay recording ID for the health check browser session, if recording was
+	// enabled.
+	ReplayID string `json:"replay_id"`
+	// Verifier outcome for a managed auth health check, separate from connection
+	// status changes.
+	//
+	// Any of "SUCCEEDED", "SIGNED_OUT", "INCONCLUSIVE", "FAILED".
+	Result ManagedAuthHealthCheckResult `json:"result"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ID          respjson.Field
+		At          respjson.Field
+		Status      respjson.Field
+		ErrorCode   respjson.Field
+		Evidence    respjson.Field
+		PageURL     respjson.Field
+		ReplayID    respjson.Field
+		Result      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ManagedAuthHealthCheckSummary) RawJSON() string { return r.JSON.raw }
+func (r *ManagedAuthHealthCheckSummary) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Connection status after the health check (AUTHENTICATED or NEEDS_AUTH).
+// INCONCLUSIVE and transient FAILED checks retain the connection's prior status
+// (including AUTHENTICATED), while terminal configuration failures set NEEDS_AUTH;
+// check `result` for the check outcome.
+type ManagedAuthHealthCheckSummaryStatus string
+
+const (
+	ManagedAuthHealthCheckSummaryStatusAuthenticated ManagedAuthHealthCheckSummaryStatus = "AUTHENTICATED"
+	ManagedAuthHealthCheckSummaryStatusNeedsAuth     ManagedAuthHealthCheckSummaryStatus = "NEEDS_AUTH"
+)
+
+// Phase of a managed auth attempt where it stopped.
+type ManagedAuthPhase string
+
+const (
+	ManagedAuthPhaseNavigateToLogin ManagedAuthPhase = "navigate_to_login"
+	ManagedAuthPhaseLogIn           ManagedAuthPhase = "log_in"
+	ManagedAuthPhaseCheckLoggedIn   ManagedAuthPhase = "check_logged_in"
+)
+
 // A single event in an auth connection's history — a login attempt, an automatic
 // re-auth attempt, or a health check.
 type ManagedAuthTimelineEvent struct {
 	// Identifier of the underlying login/reauth session or health check.
 	ID string `json:"id" api:"required"`
 	// Outcome of the event. For login/reauth events this is the flow status
-	// (IN_PROGRESS, SUCCESS, EXPIRED, CANCELED, FAILED). For health_check events it is
-	// the observed session state (AUTHENTICATED, NEEDS_AUTH).
+	// (IN_PROGRESS, SUCCESS, EXPIRED, CANCELED, FAILED). For health_check events this
+	// is the connection status after the check (AUTHENTICATED or NEEDS_AUTH);
+	// INCONCLUSIVE and transient FAILED checks retain the prior status rather than
+	// confirming authentication, so check `result` for the verdict.
 	//
 	// Any of "IN_PROGRESS", "SUCCESS", "EXPIRED", "CANCELED", "FAILED",
 	// "AUTHENTICATED", "NEEDS_AUTH".
@@ -1694,10 +1819,26 @@ type ManagedAuthTimelineEvent struct {
 	// retries and subsequent cleanup writes. Absent for in-progress attempts, health
 	// checks, and historical attempts without a recorded completion time.
 	CompletedAt time.Time `json:"completed_at" format:"date-time"`
-	// Machine-readable error code. Present when a login/reauth event failed.
+	// Machine-readable error code from ManagedAuthErrorCode. Present when an attempt
+	// or health check failed or expired.
 	ErrorCode string `json:"error_code"`
-	// Human-readable error message. Present when a login/reauth event failed.
+	// Scrubbed 1-sentence UI-blocker reason. Omitted for BAA and ZDR organizations.
+	ErrorDetail string `json:"error_detail"`
+	// Human-readable error message. Present when a login/reauth event failed or
+	// expired.
 	ErrorMessage string `json:"error_message"`
+	// Strongest visible session evidence reported by the health-check verifier.
+	//
+	// Any of "private_user_content", "signed_in_identity", "logout_control",
+	// "login_form", "sign_in_control", "none".
+	Evidence ManagedAuthHealthCheckEvidence `json:"evidence"`
+	// Stripped page URL where the attempt stopped or health check ran (query and
+	// fragment removed; host-only for BAA and ZDR organizations).
+	PageURL string `json:"page_url"`
+	// Phase of a managed auth attempt where it stopped.
+	//
+	// Any of "navigate_to_login", "log_in", "check_logged_in".
+	Phase ManagedAuthPhase `json:"phase"`
 	// The session state observed before this event. Present for health_check events
 	// that recorded a prior state.
 	//
@@ -1706,6 +1847,11 @@ type ManagedAuthTimelineEvent struct {
 	// Replay recording ID for the event's browser session, if session recording was
 	// enabled.
 	ReplayID string `json:"replay_id"`
+	// Verifier outcome for a managed auth health check, separate from connection
+	// status changes.
+	//
+	// Any of "SUCCEEDED", "SIGNED_OUT", "INCONCLUSIVE", "FAILED".
+	Result ManagedAuthHealthCheckResult `json:"result"`
 	// The step the flow reached. Present for login/reauth events.
 	//
 	// Any of "INITIALIZED", "DISCOVERING", "AWAITING_INPUT",
@@ -1728,9 +1874,14 @@ type ManagedAuthTimelineEvent struct {
 		BrowserSessionID  respjson.Field
 		CompletedAt       respjson.Field
 		ErrorCode         respjson.Field
+		ErrorDetail       respjson.Field
 		ErrorMessage      respjson.Field
+		Evidence          respjson.Field
+		PageURL           respjson.Field
+		Phase             respjson.Field
 		PreviousStatus    respjson.Field
 		ReplayID          respjson.Field
+		Result            respjson.Field
 		Step              respjson.Field
 		TelemetryCaptured respjson.Field
 		UpdatedAt         respjson.Field
@@ -1747,8 +1898,10 @@ func (r *ManagedAuthTimelineEvent) UnmarshalJSON(data []byte) error {
 }
 
 // Outcome of the event. For login/reauth events this is the flow status
-// (IN_PROGRESS, SUCCESS, EXPIRED, CANCELED, FAILED). For health_check events it is
-// the observed session state (AUTHENTICATED, NEEDS_AUTH).
+// (IN_PROGRESS, SUCCESS, EXPIRED, CANCELED, FAILED). For health_check events this
+// is the connection status after the check (AUTHENTICATED or NEEDS_AUTH);
+// INCONCLUSIVE and transient FAILED checks retain the prior status rather than
+// confirming authentication, so check `result` for the verdict.
 type ManagedAuthTimelineEventStatus string
 
 const (
@@ -2086,6 +2239,8 @@ type AuthConnectionFollowResponseUnion struct {
 	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
 	ErrorCode string `json:"error_code"`
 	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
+	ErrorDetail string `json:"error_detail"`
+	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
 	ErrorMessage string `json:"error_message"`
 	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
 	ExternalActionMessage string `json:"external_action_message"`
@@ -2102,7 +2257,11 @@ type AuthConnectionFollowResponseUnion struct {
 	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
 	MfaOptions []AuthConnectionFollowResponseManagedAuthStateMfaOption `json:"mfa_options"`
 	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
+	PageURL string `json:"page_url"`
+	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
 	PendingSSOButtons []AuthConnectionFollowResponseManagedAuthStatePendingSSOButton `json:"pending_sso_buttons"`
+	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
+	Phase ManagedAuthPhase `json:"phase"`
 	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
 	PostLoginURL string `json:"post_login_url"`
 	// This field is from variant [AuthConnectionFollowResponseManagedAuthState].
@@ -2119,6 +2278,7 @@ type AuthConnectionFollowResponseUnion struct {
 		Choices               respjson.Field
 		DiscoveredFields      respjson.Field
 		ErrorCode             respjson.Field
+		ErrorDetail           respjson.Field
 		ErrorMessage          respjson.Field
 		ExternalActionMessage respjson.Field
 		Fields                respjson.Field
@@ -2127,7 +2287,9 @@ type AuthConnectionFollowResponseUnion struct {
 		InteractionID         respjson.Field
 		LiveViewURL           respjson.Field
 		MfaOptions            respjson.Field
+		PageURL               respjson.Field
 		PendingSSOButtons     respjson.Field
+		Phase                 respjson.Field
 		PostLoginURL          respjson.Field
 		SignInOptions         respjson.Field
 		WebsiteError          respjson.Field
@@ -2209,9 +2371,13 @@ type AuthConnectionFollowResponseManagedAuthState struct {
 	// Fields awaiting input (present when flow_step=AWAITING_INPUT; may also be
 	// present with AWAITING_EXTERNAL_ACTION as fallback actions).
 	DiscoveredFields []AuthConnectionFollowResponseManagedAuthStateDiscoveredField `json:"discovered_fields"`
-	// Machine-readable error code (present when flow_status=FAILED).
+	// Machine-readable error code from ManagedAuthErrorCode (present when
+	// flow_status=FAILED or EXPIRED).
 	ErrorCode string `json:"error_code"`
-	// Error message (present when flow_status=FAILED).
+	// Scrubbed 1-sentence UI-blocker reason to help write login instructions. Omitted
+	// for BAA and ZDR organizations.
+	ErrorDetail string `json:"error_detail"`
+	// Error message (present when flow_status=FAILED or EXPIRED).
 	ErrorMessage string `json:"error_message"`
 	// Instructions for external action (present when
 	// flow_step=AWAITING_EXTERNAL_ACTION).
@@ -2233,9 +2399,16 @@ type AuthConnectionFollowResponseManagedAuthState struct {
 	// MFA method options (present when flow_step=AWAITING_INPUT; may also be present
 	// with AWAITING_EXTERNAL_ACTION as fallback actions).
 	MfaOptions []AuthConnectionFollowResponseManagedAuthStateMfaOption `json:"mfa_options"`
+	// Stripped page URL where the failed attempt stopped (query and fragment removed;
+	// host-only for BAA and ZDR organizations).
+	PageURL string `json:"page_url"`
 	// SSO buttons available (present when flow_step=AWAITING_INPUT; may also be
 	// present with AWAITING_EXTERNAL_ACTION as fallback actions).
 	PendingSSOButtons []AuthConnectionFollowResponseManagedAuthStatePendingSSOButton `json:"pending_sso_buttons"`
+	// Phase of a managed auth attempt where it stopped.
+	//
+	// Any of "navigate_to_login", "log_in", "check_logged_in".
+	Phase ManagedAuthPhase `json:"phase"`
 	// URL where the browser landed after successful login.
 	PostLoginURL string `json:"post_login_url" format:"uri"`
 	// Non-MFA choices presented during the auth flow, such as account selection or org
@@ -2254,6 +2427,7 @@ type AuthConnectionFollowResponseManagedAuthState struct {
 		Choices               respjson.Field
 		DiscoveredFields      respjson.Field
 		ErrorCode             respjson.Field
+		ErrorDetail           respjson.Field
 		ErrorMessage          respjson.Field
 		ExternalActionMessage respjson.Field
 		Fields                respjson.Field
@@ -2262,7 +2436,9 @@ type AuthConnectionFollowResponseManagedAuthState struct {
 		InteractionID         respjson.Field
 		LiveViewURL           respjson.Field
 		MfaOptions            respjson.Field
+		PageURL               respjson.Field
 		PendingSSOButtons     respjson.Field
+		Phase                 respjson.Field
 		PostLoginURL          respjson.Field
 		SignInOptions         respjson.Field
 		WebsiteError          respjson.Field

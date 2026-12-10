@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.161.0](https://github.com/kernel/kernel-go-sdk/compare/v0.160.0...v0.161.0) (2026-12-09)
+
+
+### Features
+
+* Accept case-insensitive currency in confirm_transaction and clarify Kernel card authorize timing ([53543b3](https://github.com/kernel/kernel-go-sdk/commit/53543b3ce6ae00bdc10eb8853e6b183ff142079d))
+* Add challenge_handling and proxy.mode auto, keep old names as aliases ([6145650](https://github.com/kernel/kernel-go-sdk/commit/6145650c443a0e4c4ad40187422a0f67d6c51d35))
+* Add per-project browser create rate limits ([f5f9b42](https://github.com/kernel/kernel-go-sdk/commit/f5f9b424781301a1beff197e3d1526287e136e12))
+* Keep network telemetry off on browsers with a 1Password vault ([85c5891](https://github.com/kernel/kernel-go-sdk/commit/85c58913eded8317f0ec6390688c621c16eab7f3))
+* Open VGS payment windows at authorize for BYO VGS cards ([e43fd8f](https://github.com/kernel/kernel-go-sdk/commit/e43fd8f9526186fd25f7edcd417ff4373f2ae4d2))
+* Refuse a pool acquire whose profile storage is unavailable before leasing ([c602cb3](https://github.com/kernel/kernel-go-sdk/commit/c602cb3507b4495e82061e336f70a92cf100907f))
+* Reject OTLP destination endpoints that carry a username or password ([2c1b75c](https://github.com/kernel/kernel-go-sdk/commit/2c1b75ca4d64cdefa25e63a970574137fc9608c0))
+* Surface accurate managed auth error codes, failure details, and health check results ([0310527](https://github.com/kernel/kernel-go-sdk/commit/0310527be995d55e742ec5fa2bdc119429e97b62))
+
 ## [0.160.0](https://github.com/kernel/kernel-go-sdk/compare/v0.159.0...v0.160.0) (2026-12-04)
 
 

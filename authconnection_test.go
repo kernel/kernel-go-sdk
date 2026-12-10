@@ -36,6 +36,9 @@ func TestAuthConnectionNewWithOptionalParams(t *testing.T) {
 				CaptchaSolver: kernel.BrowserCaptchaSolverParam{
 					Enabled: true,
 				},
+				ChallengeHandling: kernel.BrowserChallengeHandlingParam{
+					Enabled: true,
+				},
 				Location: kernel.ManagedAuthBrowserLocationParam{
 					Locale: kernel.String("sv-SE"),
 				},
@@ -219,6 +222,9 @@ func TestAuthConnectionUpdateWithOptionalParams(t *testing.T) {
 				AutoReauth:     kernel.Bool(true),
 				Browser: kernel.ManagedAuthBrowserConfigParam{
 					CaptchaSolver: kernel.BrowserCaptchaSolverParam{
+						Enabled: true,
+					},
+					ChallengeHandling: kernel.BrowserChallengeHandlingParam{
 						Enabled: true,
 					},
 					Location: kernel.ManagedAuthBrowserLocationParam{
@@ -431,6 +437,9 @@ func TestAuthConnectionLoginWithOptionalParams(t *testing.T) {
 		kernel.AuthConnectionLoginParams{
 			Browser: kernel.ManagedAuthBrowserConfigParam{
 				CaptchaSolver: kernel.BrowserCaptchaSolverParam{
+					Enabled: true,
+				},
+				ChallengeHandling: kernel.BrowserChallengeHandlingParam{
 					Enabled: true,
 				},
 				Location: kernel.ManagedAuthBrowserLocationParam{

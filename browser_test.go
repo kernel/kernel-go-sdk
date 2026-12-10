@@ -37,6 +37,9 @@ func TestBrowserNewWithOptionalParams(t *testing.T) {
 		CaptchaSolver: kernel.BrowserCaptchaSolverParam{
 			Enabled: true,
 		},
+		ChallengeHandling: kernel.BrowserChallengeHandlingParam{
+			Enabled: true,
+		},
 		ChromePolicy: map[string]any{
 			"foo": "bar",
 		},
@@ -213,8 +216,9 @@ func TestBrowserUpdateWithOptionalParams(t *testing.T) {
 				DownloadMbps: kernel.Int(50),
 				UploadMbps:   kernel.Int(50),
 			},
-			CaptchaSolverEnabled: kernel.Bool(true),
-			DisableDefaultProxy:  kernel.Bool(true),
+			CaptchaSolverEnabled:     kernel.Bool(true),
+			ChallengeHandlingEnabled: kernel.Bool(true),
+			DisableDefaultProxy:      kernel.Bool(true),
 			Location: kernel.BrowserLocationUpdateRequestParam{
 				Locale:   kernel.String("en-US"),
 				Timezone: kernel.String("America/Los_Angeles"),

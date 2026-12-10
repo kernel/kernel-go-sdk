@@ -54,9 +54,10 @@ func TestProjectLimitUpdateWithOptionalParams(t *testing.T) {
 		"id_or_name",
 		kernel.ProjectLimitUpdateParams{
 			UpdateProjectLimitsRequest: kernel.UpdateProjectLimitsRequestParam{
-				MaxConcurrentInvocations: kernel.Int(0),
-				MaxConcurrentSessions:    kernel.Int(0),
-				MaxPooledSessions:        kernel.Int(0),
+				MaxBrowserCreatesPerMinute: kernel.Int(0),
+				MaxConcurrentInvocations:   kernel.Int(0),
+				MaxConcurrentSessions:      kernel.Int(0),
+				MaxPooledSessions:          kernel.Int(0),
 			},
 		},
 	)

@@ -5436,7 +5436,8 @@ type BrowserTelemetryCategoriesConfig struct {
 	// timing. Request post data is forwarded as-is from CDP. Text response bodies are
 	// truncated at 8 KB for structured types (JSON, XML, form data) and 4 KB for other
 	// text types. Binary responses (images, fonts, media) are excluded. CDP category;
-	// off by default.
+	// off by default. Always off on a browser linked to a vault with 1Password items,
+	// even when requested.
 	Network BrowserTelemetryCategoryConfig `json:"network"`
 	// Page lifecycle events including navigation, DOMContentLoaded, load, layout
 	// shifts, and LCP. CDP category; off by default.
@@ -5508,7 +5509,8 @@ type BrowserTelemetryCategoriesConfigParam struct {
 	// timing. Request post data is forwarded as-is from CDP. Text response bodies are
 	// truncated at 8 KB for structured types (JSON, XML, form data) and 4 KB for other
 	// text types. Binary responses (images, fonts, media) are excluded. CDP category;
-	// off by default.
+	// off by default. Always off on a browser linked to a vault with 1Password items,
+	// even when requested.
 	Network BrowserTelemetryCategoryConfigParam `json:"network,omitzero"`
 	// Page lifecycle events including navigation, DOMContentLoaded, load, layout
 	// shifts, and LCP. CDP category; off by default.

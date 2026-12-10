@@ -567,7 +567,9 @@ func (r *InvocationListBrowsersResponse) UnmarshalJSON(data []byte) error {
 }
 
 type InvocationListBrowsersResponseBrowser struct {
-	// Automatic CAPTCHA solving configuration.
+	// Deprecated alias of challenge_handling. Always reports the same value.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver" api:"required"`
 	// Websocket URL for Chrome DevTools Protocol connections to the browser session
 	CdpWsURL string `json:"cdp_ws_url" api:"required"`
@@ -585,10 +587,10 @@ type InvocationListBrowsersResponseBrowser struct {
 	Region string `json:"region" api:"required"`
 	// Unique identifier for the browser session
 	SessionID string `json:"session_id" api:"required"`
-	// Whether the browser session has CAPTCHA solving enabled, in which case
-	// proxy.mode=default uses Kernel's default stealth proxy. A browser created with
-	// only captcha_solver reports true with proxy.mode=direct. Deprecated in favor of
-	// captcha_solver and proxy.
+	// Whether the browser session has challenge handling enabled, in which case
+	// proxy.mode=auto uses Kernel's default stealth proxy. A browser created with only
+	// challenge_handling reports true with proxy.mode=direct. Deprecated in favor of
+	// challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth" api:"required"`
@@ -601,6 +603,8 @@ type InvocationListBrowsersResponseBrowser struct {
 	// Remote URL for live viewing the browser session. Only available for non-headless
 	// browsers.
 	BrowserLiveViewURL string `json:"browser_live_view_url"`
+	// Automatic challenge handling configuration, including CAPTCHA solving.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Custom Chrome enterprise policy overrides that were applied to this browser
 	// session, if any. Echoed back for verification. Keys are Chrome enterprise policy
 	// names.
@@ -703,6 +707,7 @@ type InvocationListBrowsersResponseBrowser struct {
 		WebdriverWsURL            respjson.Field
 		BaseURL                   respjson.Field
 		BrowserLiveViewURL        respjson.Field
+		ChallengeHandling         respjson.Field
 		ChromePolicy              respjson.Field
 		Cost                      respjson.Field
 		DeletedAt                 respjson.Field

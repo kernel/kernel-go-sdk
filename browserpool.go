@@ -125,8 +125,9 @@ func (r *BrowserPoolService) Delete(ctx context.Context, idOrName string, body B
 //
 // Requesting a profile returns 409 with code `profile_storage_unavailable` if the
 // profile is stored in the organization's own storage bucket and that storage is
-// paused or Kernel can't reach it, or the object there doesn't start with a
-// profile archive's header or is larger than 4 GiB.
+// paused or was removed (no browser is leased when the unavailable storage is
+// found before one is taken), or Kernel can't reach it, or the object there
+// doesn't start with a profile archive's header or is larger than 4 GiB.
 func (r *BrowserPoolService) Acquire(ctx context.Context, idOrName string, body BrowserPoolAcquireParams, opts ...option.RequestOption) (res *BrowserPoolAcquireResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if idOrName == "" {
@@ -220,8 +221,12 @@ type BrowserPoolBrowserPoolConfig struct {
 	// your organization's pooled sessions limit (the sum of all pool sizes cannot
 	// exceed your limit).
 	Size int64 `json:"size" api:"required"`
-	// Automatic CAPTCHA solving configuration.
+	// Deprecated alias of challenge_handling. Always reports the same value.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver"`
+	// Automatic challenge handling configuration, including CAPTCHA solving.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Custom Chrome enterprise policy overrides applied to all browsers in this pool.
 	// Keys are Chrome enterprise policy names; values must match their expected types.
 	// Blocked: kernel-managed policies (extensions, proxy, CDP/automation). See
@@ -275,10 +280,10 @@ type BrowserPoolBrowserPoolConfig struct {
 	// previous lease left them on. Accepts any URL Chromium can resolve, including
 	// chrome:// pages.
 	StartURL string `json:"start_url"`
-	// Whether browsers in this pool use stealth mode, which is CAPTCHA solving with
+	// Whether browsers in this pool use stealth mode, which is challenge handling with
 	// Kernel's default stealth proxy unless a proxy is set. A pool with only
-	// captcha_solver enabled reports false. Deprecated in favor of captcha_solver and
-	// proxy.
+	// challenge_handling enabled reports false. Deprecated in favor of
+	// challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth"`
@@ -305,6 +310,7 @@ type BrowserPoolBrowserPoolConfig struct {
 	JSON struct {
 		Size                      respjson.Field
 		CaptchaSolver             respjson.Field
+		ChallengeHandling         respjson.Field
 		ChromePolicy              respjson.Field
 		Extensions                respjson.Field
 		FillRatePerMinute         respjson.Field
@@ -372,7 +378,9 @@ const (
 )
 
 type BrowserPoolAcquireResponse struct {
-	// Automatic CAPTCHA solving configuration.
+	// Deprecated alias of challenge_handling. Always reports the same value.
+	//
+	// Deprecated: deprecated
 	CaptchaSolver BrowserCaptchaSolver `json:"captcha_solver" api:"required"`
 	// Websocket URL for Chrome DevTools Protocol connections to the browser session
 	CdpWsURL string `json:"cdp_ws_url" api:"required"`
@@ -390,10 +398,10 @@ type BrowserPoolAcquireResponse struct {
 	Region BrowserPoolAcquireResponseRegion `json:"region" api:"required"`
 	// Unique identifier for the browser session
 	SessionID string `json:"session_id" api:"required"`
-	// Whether the browser session has CAPTCHA solving enabled, in which case
-	// proxy.mode=default uses Kernel's default stealth proxy. A browser created with
-	// only captcha_solver reports true with proxy.mode=direct. Deprecated in favor of
-	// captcha_solver and proxy.
+	// Whether the browser session has challenge handling enabled, in which case
+	// proxy.mode=auto uses Kernel's default stealth proxy. A browser created with only
+	// challenge_handling reports true with proxy.mode=direct. Deprecated in favor of
+	// challenge_handling and proxy.
 	//
 	// Deprecated: deprecated
 	Stealth bool `json:"stealth" api:"required"`
@@ -406,6 +414,8 @@ type BrowserPoolAcquireResponse struct {
 	// Remote URL for live viewing the browser session. Only available for non-headless
 	// browsers.
 	BrowserLiveViewURL string `json:"browser_live_view_url"`
+	// Automatic challenge handling configuration, including CAPTCHA solving.
+	ChallengeHandling BrowserChallengeHandling `json:"challenge_handling"`
 	// Custom Chrome enterprise policy overrides that were applied to this browser
 	// session, if any. Echoed back for verification. Keys are Chrome enterprise policy
 	// names.
@@ -508,6 +518,7 @@ type BrowserPoolAcquireResponse struct {
 		WebdriverWsURL            respjson.Field
 		BaseURL                   respjson.Field
 		BrowserLiveViewURL        respjson.Field
+		ChallengeHandling         respjson.Field
 		ChromePolicy              respjson.Field
 		Cost                      respjson.Field
 		DeletedAt                 respjson.Field
@@ -631,9 +642,10 @@ type BrowserPoolNewParams struct {
 	// previous lease left them on. Accepts any URL Chromium can resolve, including
 	// chrome:// pages.
 	StartURL param.Opt[string] `json:"start_url,omitzero"`
-	// If true, enables the CAPTCHA solver and, when proxy and proxy_id are omitted,
+	// If true, enables challenge handling and, when proxy and proxy_id are omitted,
 	// uses Kernel's default stealth proxy. Defaults to false. Cannot be combined with
-	// captcha_solver.enabled=false. Deprecated in favor of captcha_solver and proxy.
+	// challenge_handling.enabled=false. Deprecated in favor of challenge_handling and
+	// proxy.
 	Stealth param.Opt[bool] `json:"stealth,omitzero"`
 	// Default idle timeout in seconds for browsers acquired from this pool before they
 	// are destroyed. Defaults to 600 seconds. Minimum 10, maximum 259200 (72 hours).
@@ -645,11 +657,14 @@ type BrowserPoolNewParams struct {
 	// disabled, no telemetry is configured on the pool. Only applied to newly-warmed
 	// browsers.
 	Telemetry BrowserPoolNewParamsTelemetry `json:"telemetry,omitzero"`
-	// Automatic CAPTCHA solving for browsers in this pool. Disabled by default.
-	// Enabling it does not select a proxy: when proxy and proxy_id are omitted,
-	// browsers use direct egress unless stealth=true. Set proxy.mode=default for
-	// Kernel's default stealth proxy.
+	// Deprecated alias of challenge_handling. Cannot be combined with a different
+	// challenge_handling value.
 	CaptchaSolver BrowserCaptchaSolverParam `json:"captcha_solver,omitzero"`
+	// Automatic challenge handling, including CAPTCHA solving, for browsers in this
+	// pool. Disabled by default. Enabling it does not select a proxy: when proxy and
+	// proxy_id are omitted, browsers use direct egress unless stealth=true. Set
+	// proxy.mode=auto for Kernel's default stealth proxy.
+	ChallengeHandling BrowserChallengeHandlingParam `json:"challenge_handling,omitzero"`
 	// Custom Chrome enterprise policy overrides applied to all browsers in this pool.
 	// Keys are Chrome enterprise policy names; values must match their expected types.
 	// Blocked: kernel-managed policies (extensions, proxy, CDP/automation). See
@@ -673,12 +688,12 @@ type BrowserPoolNewParams struct {
 	// omitted here. Any save_changes value sent on a pool profile is silently ignored
 	// rather than rejected.
 	Profile BrowserPoolNewParamsProfile `json:"profile,omitzero"`
-	// Proxy configuration for browsers in this pool. Cannot be combined with proxy_id.
-	// Omit to use direct egress, or Kernel's default stealth proxy when stealth=true.
-	// Set mode to direct to force direct egress. Set mode to default to use Kernel's
-	// default stealth proxy when captcha_solver.enabled=true, or direct egress
-	// otherwise. Select id or name to use that proxy. Proxy selection does not change
-	// CAPTCHA solver behavior.
+	// Proxy configuration for browsers in this pool. Provide exactly one of mode, id,
+	// or name. Cannot be combined with proxy_id. Omit to use direct egress, or
+	// Kernel's default stealth proxy when stealth=true. Set mode to direct to force
+	// direct egress. Set mode to auto to use Kernel's default stealth proxy when
+	// challenge_handling.enabled=true, or direct egress otherwise. Select id or name
+	// to use that proxy. Proxy selection does not change challenge handling behavior.
 	Proxy BrowserProxyConfigParam `json:"proxy,omitzero"`
 	// Geographic region for the browser pool. It is fixed once the pool is created.
 	// Region selection requires a Start-Up or Enterprise plan, defaults to us-east
@@ -903,8 +918,8 @@ type BrowserPoolUpdateParams struct {
 	StartURL param.Opt[string] `json:"start_url,omitzero"`
 	// If provided, replaces whether browsers launch in stealth mode. stealth=true
 	// without proxy or proxy_id moves a pool on direct egress to Kernel's default
-	// stealth proxy. Cannot be combined with captcha_solver.enabled=false. Deprecated
-	// in favor of captcha_solver and proxy.
+	// stealth proxy. Cannot be combined with challenge_handling.enabled=false.
+	// Deprecated in favor of challenge_handling and proxy.
 	Stealth param.Opt[bool] `json:"stealth,omitzero"`
 	// If provided, replaces the default idle timeout in seconds for browsers acquired
 	// from this pool before they are destroyed. Minimum 10, maximum 259200 (72 hours).
@@ -917,10 +932,13 @@ type BrowserPoolUpdateParams struct {
 	// warmed after the update; browsers already in the pool keep their configuration
 	// until discarded.
 	Telemetry BrowserPoolUpdateParamsTelemetry `json:"telemetry,omitzero"`
-	// If provided, replaces whether browsers in this pool automatically solve
-	// CAPTCHAs. Enabling it on a pool with direct egress keeps direct egress unless
-	// proxy, proxy_id, or stealth=true is also set.
+	// Deprecated alias of challenge_handling. Cannot be combined with a different
+	// challenge_handling value.
 	CaptchaSolver BrowserCaptchaSolverParam `json:"captcha_solver,omitzero"`
+	// If provided, replaces whether browsers in this pool automatically handle
+	// challenges such as CAPTCHAs. Enabling it on a pool with direct egress keeps
+	// direct egress unless proxy, proxy_id, or stealth=true is also set.
+	ChallengeHandling BrowserChallengeHandlingParam `json:"challenge_handling,omitzero"`
 	// If provided, replaces the custom Chrome enterprise policy overrides applied to
 	// all browsers in this pool. Empty object clears any previously-set policy. Keys
 	// are Chrome enterprise policy names; values must match their expected types.
@@ -962,11 +980,12 @@ type BrowserPoolUpdateParams struct {
 	// omitted here. Any save_changes value sent on a pool profile is silently ignored
 	// rather than rejected.
 	Profile BrowserPoolUpdateParamsProfile `json:"profile,omitzero"`
-	// Proxy configuration to apply to browsers warmed after the update. Omit to leave
-	// the current configuration unchanged. Cannot be combined with proxy_id. Set mode
-	// to direct to switch to direct egress. Set mode to default to use Kernel's
-	// default stealth proxy for a pool with CAPTCHA solving enabled, or direct egress
-	// otherwise. Updating proxy does not change CAPTCHA solver behavior.
+	// Proxy configuration to apply to browsers warmed after the update. Provide
+	// exactly one of mode, id, or name. Omit to leave the current configuration
+	// unchanged. Cannot be combined with proxy_id. Set mode to direct to switch to
+	// direct egress. Set mode to auto to use Kernel's default stealth proxy for a pool
+	// with challenge handling enabled, or direct egress otherwise. Updating proxy does
+	// not change challenge handling behavior.
 	Proxy BrowserProxyConfigParam `json:"proxy,omitzero"`
 	// Initial browser window size in pixels with optional refresh rate. If omitted,
 	// image defaults apply (1920x1080@25). For GPU images, the default is
