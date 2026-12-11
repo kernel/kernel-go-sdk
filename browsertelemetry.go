@@ -4533,9 +4533,9 @@ func (r *BrowserNetworkResponseEventData) UnmarshalJSON(data []byte) error {
 }
 
 // A page's renderer process crashed (an "Aw, Snap!" failure) while the browser
-// process itself stayed alive. Reported on the crashed page's session, with the
-// session and target ids on `source.metadata`. Captured only while the `page`
-// category is enabled.
+// process itself stayed alive. Carries `target_id` and `target_type` on
+// `source.metadata`, along with `cdp_session_id` when a CDP session is attached to
+// the target. Captured only while the `page` category is enabled.
 type BrowserPageCrashedEvent struct {
 	Category constant.Page `json:"category" default:"page"`
 	// Provenance metadata identifying which producer emitted the event.
@@ -4575,11 +4575,23 @@ type BrowserPageCrashedEventData struct {
 	TargetType string `json:"target_type" api:"required"`
 	// URL the page was on when its renderer process crashed.
 	URL string `json:"url" api:"required"`
+	// Termination error code reported by Chrome's CDP Target.targetCrashed event (on
+	// Linux, typically a POSIX signal number such as 9 for SIGKILL, 11 for SIGSEGV, or
+	// 15 for SIGTERM, or 0 when Chrome does not report a specific code). Absent when
+	// Chrome does not emit Target.targetCrashed for the target.
+	ErrorCode int64 `json:"error_code"`
+	// Termination status reported by Chrome's CDP Target.targetCrashed event (for
+	// example, `crashed`, `killed`, or `oom`). Absent when Chrome does not report a
+	// termination status for the target (such as worker targets that only emit
+	// Inspector.targetCrashed).
+	Status string `json:"status"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		TargetID    respjson.Field
 		TargetType  respjson.Field
 		URL         respjson.Field
+		ErrorCode   respjson.Field
+		Status      respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -6198,7 +6210,8 @@ type BrowserTelemetryEventUnionData struct {
 	Body string `json:"body"`
 	// This field is from variant [BrowserNetworkResponseEventData].
 	MimeType string `json:"mime_type"`
-	// This field is a union of [int64], [int64], [int64], [int64], [string], [string]
+	// This field is a union of [int64], [int64], [string], [int64], [int64], [string],
+	// [string]
 	Status BrowserTelemetryEventUnionDataStatus `json:"status"`
 	// This field is from variant [BrowserNetworkResponseEventData].
 	StatusText string `json:"status_text"`
@@ -6216,6 +6229,8 @@ type BrowserTelemetryEventUnionData struct {
 	OpenerID string `json:"opener_id"`
 	// This field is from variant [BrowserPageTabOpenedEventData].
 	Title string `json:"title"`
+	// This field is a union of [int64], [string]
+	ErrorCode BrowserTelemetryEventUnionDataErrorCode `json:"error_code"`
 	// This field is a union of [float64], [int64]
 	Duration BrowserTelemetryEventUnionDataDuration `json:"duration"`
 	// This field is from variant [BrowserPageLayoutShiftEventData].
@@ -6471,8 +6486,6 @@ type BrowserTelemetryEventUnionData struct {
 	TaskKind          string `json:"task_kind"`
 	WebsiteHost       string `json:"website_host"`
 	WebsitePath       string `json:"website_path"`
-	// This field is from variant [BrowserCaptchaSolveResultEventData].
-	ErrorCode string `json:"error_code"`
 	// This field is from variant [BrowserCaptchaChallengeResultEventData].
 	Inferred bool  `json:"inferred"`
 	Pid      int64 `json:"pid"`
@@ -6532,6 +6545,7 @@ type BrowserTelemetryEventUnionData struct {
 		CdpTimestamp                      respjson.Field
 		OpenerID                          respjson.Field
 		Title                             respjson.Field
+		ErrorCode                         respjson.Field
 		Duration                          respjson.Field
 		LayoutShiftDetails                respjson.Field
 		SourceFrameID                     respjson.Field
@@ -6680,7 +6694,6 @@ type BrowserTelemetryEventUnionData struct {
 		TaskKind                          respjson.Field
 		WebsiteHost                       respjson.Field
 		WebsitePath                       respjson.Field
-		ErrorCode                         respjson.Field
 		Inferred                          respjson.Field
 		Pid                               respjson.Field
 		ProcessName                       respjson.Field
@@ -6723,6 +6736,31 @@ type BrowserTelemetryEventUnionDataStatus struct {
 }
 
 func (r *BrowserTelemetryEventUnionDataStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// BrowserTelemetryEventUnionDataErrorCode is an implicit subunion of
+// [BrowserTelemetryEventUnion]. BrowserTelemetryEventUnionDataErrorCode provides
+// convenient access to the sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BrowserTelemetryEventUnion].
+//
+// If the underlying value is not a json object, one of the following properties
+// will be valid: OfInt OfString]
+type BrowserTelemetryEventUnionDataErrorCode struct {
+	// This field will be present if the value is a [int64] instead of an object.
+	OfInt int64 `json:",inline"`
+	// This field will be present if the value is a [string] instead of an object.
+	OfString string `json:",inline"`
+	JSON     struct {
+		OfInt    respjson.Field
+		OfString respjson.Field
+		raw      string
+	} `json:"-"`
+}
+
+func (r *BrowserTelemetryEventUnionDataErrorCode) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

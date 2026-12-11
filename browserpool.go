@@ -293,18 +293,25 @@ type BrowserPoolBrowserPoolConfig struct {
 	// Default idle timeout in seconds for browsers acquired from this pool before they
 	// are destroyed. Minimum 10, maximum 259200 (72 hours).
 	TimeoutSeconds int64 `json:"timeout_seconds"`
-	// Initial browser window size in pixels with optional refresh rate. If omitted,
-	// image defaults apply (1920x1080@25). For GPU images, the default is
-	// 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-	// Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-	// 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-	// GPU images, recommended presets use one of these resolutions with refresh rates
-	// 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-	// 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-	// 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-	// or recording behavior. If refresh_rate is not provided, it will be automatically
-	// determined based on the resolution (higher resolutions use lower refresh rates
-	// to keep bandwidth reasonable).
+	// Initial browser window size in pixels with optional refresh rate.
+	//
+	// For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+	// images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+	// rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+	// 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+	// 390x844@60. For GPU images, recommended presets use one of these resolutions
+	// with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+	// 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+	// 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+	// exhibit unstable live view or recording behavior. If refresh_rate is not
+	// provided, it will be automatically determined based on the resolution (higher
+	// resolutions use lower refresh rates to keep bandwidth reasonable).
+	//
+	// macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+	// display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+	// 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+	// 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+	// defaults to 60 Hz on both create and update.
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -478,7 +485,8 @@ type BrowserPoolAcquireResponse struct {
 	Tags Tags `json:"tags"`
 	// Active telemetry configuration for the session, if any.
 	Telemetry BrowserTelemetryConfig `json:"telemetry" api:"nullable"`
-	// Session usage metrics.
+	// Session usage metrics. Present on live GET detail responses when available, and
+	// on deleted sessions once usage_status is ready.
 	Usage BrowserUsage `json:"usage"`
 	// Whether final usage billing is still pending or complete. Only present for
 	// deleted sessions.
@@ -491,18 +499,25 @@ type BrowserPoolAcquireResponse struct {
 	//
 	// Any of "3GiB", "6GiB", "2GiB", "4GiB".
 	VideoMemory BrowserVideoMemory `json:"video_memory"`
-	// Initial browser window size in pixels with optional refresh rate. If omitted,
-	// image defaults apply (1920x1080@25). For GPU images, the default is
-	// 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-	// Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-	// 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-	// GPU images, recommended presets use one of these resolutions with refresh rates
-	// 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-	// 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-	// 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-	// or recording behavior. If refresh_rate is not provided, it will be automatically
-	// determined based on the resolution (higher resolutions use lower refresh rates
-	// to keep bandwidth reasonable).
+	// Initial browser window size in pixels with optional refresh rate.
+	//
+	// For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+	// images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+	// rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+	// 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+	// 390x844@60. For GPU images, recommended presets use one of these resolutions
+	// with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+	// 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+	// 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+	// exhibit unstable live view or recording behavior. If refresh_rate is not
+	// provided, it will be automatically determined based on the resolution (higher
+	// resolutions use lower refresh rates to keep bandwidth reasonable).
+	//
+	// macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+	// display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+	// 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+	// 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+	// defaults to 60 Hz on both create and update.
 	Viewport shared.BrowserViewport `json:"viewport"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -701,18 +716,25 @@ type BrowserPoolNewParams struct {
 	//
 	// Any of "us-east", "us-west", "eu-west", "ap-southeast".
 	Region BrowserPoolNewParamsRegion `json:"region,omitzero"`
-	// Initial browser window size in pixels with optional refresh rate. If omitted,
-	// image defaults apply (1920x1080@25). For GPU images, the default is
-	// 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-	// Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-	// 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-	// GPU images, recommended presets use one of these resolutions with refresh rates
-	// 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-	// 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-	// 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-	// or recording behavior. If refresh_rate is not provided, it will be automatically
-	// determined based on the resolution (higher resolutions use lower refresh rates
-	// to keep bandwidth reasonable).
+	// Initial browser window size in pixels with optional refresh rate.
+	//
+	// For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+	// images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+	// rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+	// 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+	// 390x844@60. For GPU images, recommended presets use one of these resolutions
+	// with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+	// 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+	// 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+	// exhibit unstable live view or recording behavior. If refresh_rate is not
+	// provided, it will be automatically determined based on the resolution (higher
+	// resolutions use lower refresh rates to keep bandwidth reasonable).
+	//
+	// macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+	// display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+	// 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+	// 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+	// defaults to 60 Hz on both create and update.
 	Viewport shared.BrowserViewportParam `json:"viewport,omitzero"`
 	paramObj
 }
@@ -987,18 +1009,25 @@ type BrowserPoolUpdateParams struct {
 	// with challenge handling enabled, or direct egress otherwise. Updating proxy does
 	// not change challenge handling behavior.
 	Proxy BrowserProxyConfigParam `json:"proxy,omitzero"`
-	// Initial browser window size in pixels with optional refresh rate. If omitted,
-	// image defaults apply (1920x1080@25). For GPU images, the default is
-	// 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-	// Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-	// 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-	// GPU images, recommended presets use one of these resolutions with refresh rates
-	// 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-	// 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-	// 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-	// or recording behavior. If refresh_rate is not provided, it will be automatically
-	// determined based on the resolution (higher resolutions use lower refresh rates
-	// to keep bandwidth reasonable).
+	// Initial browser window size in pixels with optional refresh rate.
+	//
+	// For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+	// images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+	// rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+	// 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+	// 390x844@60. For GPU images, recommended presets use one of these resolutions
+	// with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+	// 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+	// 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+	// exhibit unstable live view or recording behavior. If refresh_rate is not
+	// provided, it will be automatically determined based on the resolution (higher
+	// resolutions use lower refresh rates to keep bandwidth reasonable).
+	//
+	// macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+	// display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+	// 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+	// 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+	// defaults to 60 Hz on both create and update.
 	Viewport shared.BrowserViewportParam `json:"viewport,omitzero"`
 	paramObj
 }

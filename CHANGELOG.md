@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.162.0](https://github.com/kernel/kernel-go-sdk/compare/v0.161.0...v0.162.0) (2026-12-11)
+
+
+### Features
+
+* Add optional status and error_code to BrowserPageCrashedEvent schema ([a52cdc2](https://github.com/kernel/kernel-go-sdk/commit/a52cdc2bd0f2697be72b18d7e553a7c6cb8af697))
+* chore(stlc): seal custom-code tracking files ([0f1a322](https://github.com/kernel/kernel-go-sdk/commit/0f1a3226318e731963b33c6fedbe9150785a8db9))
+* Validate macOS viewports and allow 60 fps replays ([6bc803a](https://github.com/kernel/kernel-go-sdk/commit/6bc803aedb28d221c987b8e2a41e3e08e669467b))
+
 ## [0.161.0](https://github.com/kernel/kernel-go-sdk/compare/v0.160.0...v0.161.0) (2026-12-09)
 
 
