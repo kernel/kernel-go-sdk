@@ -667,7 +667,8 @@ type InvocationListBrowsersResponseBrowser struct {
 	Tags Tags `json:"tags"`
 	// Active telemetry configuration for the session, if any.
 	Telemetry BrowserTelemetryConfig `json:"telemetry" api:"nullable"`
-	// Session usage metrics.
+	// Session usage metrics. Present on live GET detail responses when available, and
+	// on deleted sessions once usage_status is ready.
 	Usage BrowserUsage `json:"usage"`
 	// Whether final usage billing is still pending or complete. Only present for
 	// deleted sessions.

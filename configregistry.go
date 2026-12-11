@@ -607,8 +607,7 @@ type ProxyManagedCreateConfigResidential struct {
 	// City name (no spaces, e.g. `sanfrancisco`). If provided, `country` must also be
 	// provided.
 	City string `json:"city"`
-	// ISO 3166 country code. If omitted, the proxy uses the global pool without
-	// country targeting.
+	// ISO 3166 country code. Defaults to US if not provided.
 	Country string `json:"country"`
 	// Operating system of the residential device.
 	//

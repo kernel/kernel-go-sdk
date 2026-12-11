@@ -1315,15 +1315,25 @@ const (
 	BrowserReplTextContentTypeText BrowserReplTextContentType = "text"
 )
 
-// Session usage metrics.
+// Session usage metrics. Present on live GET detail responses when available, and
+// on deleted sessions once usage_status is ready.
 type BrowserUsage struct {
 	// Time in milliseconds the session was actively running.
 	UptimeMs int64 `json:"uptime_ms" api:"required"`
+	// Current guest memory usage in bytes for a running browser VM. Omitted for
+	// standby or deleted sessions.
+	CurrentMemoryBytes int64 `json:"current_memory_bytes"`
+	// Peak guest memory usage in bytes observed for the browser session (per lease for
+	// pooled sessions; omitted when unavailable, such as sessions that entered standby
+	// before deletion).
+	PeakMemoryBytes int64 `json:"peak_memory_bytes"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		UptimeMs    respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		UptimeMs           respjson.Field
+		CurrentMemoryBytes respjson.Field
+		PeakMemoryBytes    respjson.Field
+		ExtraFields        map[string]respjson.Field
+		raw                string
 	} `json:"-"`
 }
 
@@ -1540,7 +1550,8 @@ type BrowserNewResponse struct {
 	Tags Tags `json:"tags"`
 	// Active telemetry configuration for the session, if any.
 	Telemetry BrowserTelemetryConfig `json:"telemetry" api:"nullable"`
-	// Session usage metrics.
+	// Session usage metrics. Present on live GET detail responses when available, and
+	// on deleted sessions once usage_status is ready.
 	Usage BrowserUsage `json:"usage"`
 	// Whether final usage billing is still pending or complete. Only present for
 	// deleted sessions.
@@ -1767,7 +1778,8 @@ type BrowserGetResponse struct {
 	Tags Tags `json:"tags"`
 	// Active telemetry configuration for the session, if any.
 	Telemetry BrowserTelemetryConfig `json:"telemetry" api:"nullable"`
-	// Session usage metrics.
+	// Session usage metrics. Present on live GET detail responses when available, and
+	// on deleted sessions once usage_status is ready.
 	Usage BrowserUsage `json:"usage"`
 	// Whether final usage billing is still pending or complete. Only present for
 	// deleted sessions.
@@ -1994,7 +2006,8 @@ type BrowserUpdateResponse struct {
 	Tags Tags `json:"tags"`
 	// Active telemetry configuration for the session, if any.
 	Telemetry BrowserTelemetryConfig `json:"telemetry" api:"nullable"`
-	// Session usage metrics.
+	// Session usage metrics. Present on live GET detail responses when available, and
+	// on deleted sessions once usage_status is ready.
 	Usage BrowserUsage `json:"usage"`
 	// Whether final usage billing is still pending or complete. Only present for
 	// deleted sessions.
@@ -2221,7 +2234,8 @@ type BrowserListResponse struct {
 	Tags Tags `json:"tags"`
 	// Active telemetry configuration for the session, if any.
 	Telemetry BrowserTelemetryConfig `json:"telemetry" api:"nullable"`
-	// Session usage metrics.
+	// Session usage metrics. Present on live GET detail responses when available, and
+	// on deleted sessions once usage_status is ready.
 	Usage BrowserUsage `json:"usage"`
 	// Whether final usage billing is still pending or complete. Only present for
 	// deleted sessions.
@@ -2462,8 +2476,8 @@ type BrowserNewParams struct {
 	// Host platform for the browser. Omit it, or set `os` to `linux`, for a Linux
 	// browser. This is the operating system the browser runs on; `fingerprint.os` only
 	// changes what a Linux browser reports to websites. macOS browsers require an
-	// active paid Start-Up or Enterprise plan; other plans get 403
-	// `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
+	// active Start-Up or Enterprise plan (including Start-Up trials); other plans get
+	// 403 `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
 	// Requests can return 503 `platform_unavailable` when no macOS capacity is
 	// configured. A macOS request that sets `headless: true`, `memory`, `gpu`,
 	// `video_memory`, `profile`, `fingerprint`, `bandwidth`,

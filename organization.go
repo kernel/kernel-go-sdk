@@ -18,6 +18,8 @@ type OrganizationService struct {
 	Entitlements OrganizationEntitlementService
 	// Read and manage organization-level limits.
 	Limits OrganizationLimitService
+	// Read and manage organization-level limits.
+	Usage OrganizationUsageService
 }
 
 // NewOrganizationService generates a new service that applies the given options to
@@ -28,5 +30,6 @@ func NewOrganizationService(opts ...option.RequestOption) (r OrganizationService
 	r.Options = opts
 	r.Entitlements = NewOrganizationEntitlementService(opts...)
 	r.Limits = NewOrganizationLimitService(opts...)
+	r.Usage = NewOrganizationUsageService(opts...)
 	return
 }
