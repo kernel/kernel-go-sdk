@@ -300,8 +300,7 @@ type ProxyNewResponseConfigResidential struct {
 	// City name (no spaces, e.g. `sanfrancisco`). If provided, `country` must also be
 	// provided.
 	City string `json:"city"`
-	// ISO 3166 country code. If omitted, the proxy uses the global pool without
-	// country targeting.
+	// ISO 3166 country code. Defaults to US if not provided.
 	Country string `json:"country"`
 	// Operating system of the residential device.
 	//
@@ -564,8 +563,7 @@ type ProxyGetResponseConfigResidential struct {
 	// City name (no spaces, e.g. `sanfrancisco`). If provided, `country` must also be
 	// provided.
 	City string `json:"city"`
-	// ISO 3166 country code. If omitted, the proxy uses the global pool without
-	// country targeting.
+	// ISO 3166 country code. Defaults to US if not provided.
 	Country string `json:"country"`
 	// Operating system of the residential device.
 	//
@@ -828,8 +826,7 @@ type ProxyUpdateResponseConfigResidential struct {
 	// City name (no spaces, e.g. `sanfrancisco`). If provided, `country` must also be
 	// provided.
 	City string `json:"city"`
-	// ISO 3166 country code. If omitted, the proxy uses the global pool without
-	// country targeting.
+	// ISO 3166 country code. Defaults to US if not provided.
 	Country string `json:"country"`
 	// Operating system of the residential device.
 	//
@@ -1092,8 +1089,7 @@ type ProxyListResponseConfigResidential struct {
 	// City name (no spaces, e.g. `sanfrancisco`). If provided, `country` must also be
 	// provided.
 	City string `json:"city"`
-	// ISO 3166 country code. If omitted, the proxy uses the global pool without
-	// country targeting.
+	// ISO 3166 country code. Defaults to US if not provided.
 	Country string `json:"country"`
 	// Operating system of the residential device.
 	//
@@ -1356,8 +1352,7 @@ type ProxyCheckResponseConfigResidential struct {
 	// City name (no spaces, e.g. `sanfrancisco`). If provided, `country` must also be
 	// provided.
 	City string `json:"city"`
-	// ISO 3166 country code. If omitted, the proxy uses the global pool without
-	// country targeting.
+	// ISO 3166 country code. Defaults to US if not provided.
 	Country string `json:"country"`
 	// Operating system of the residential device.
 	//
@@ -1659,8 +1654,7 @@ type ProxyNewParamsConfigResidential struct {
 	// City name (no spaces, e.g. `sanfrancisco`). If provided, `country` must also be
 	// provided.
 	City param.Opt[string] `json:"city,omitzero"`
-	// ISO 3166 country code. If omitted, the proxy uses the global pool without
-	// country targeting.
+	// ISO 3166 country code. Defaults to US if not provided.
 	Country param.Opt[string] `json:"country,omitzero"`
 	// Two-letter state code.
 	State param.Opt[string] `json:"state,omitzero"`

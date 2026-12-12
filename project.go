@@ -33,6 +33,8 @@ type ProjectService struct {
 	Options []option.RequestOption
 	// Create and manage projects for resource isolation within an organization.
 	Limits ProjectLimitService
+	// Create and manage projects for resource isolation within an organization.
+	Usage ProjectUsageService
 }
 
 // NewProjectService generates a new service that applies the given options to each
@@ -42,6 +44,7 @@ func NewProjectService(opts ...option.RequestOption) (r ProjectService) {
 	r = ProjectService{}
 	r.Options = opts
 	r.Limits = NewProjectLimitService(opts...)
+	r.Usage = NewProjectUsageService(opts...)
 	return
 }
 
