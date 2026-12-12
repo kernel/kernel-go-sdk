@@ -64,6 +64,7 @@ type Client struct {
 	WorkloadIdentityIssuers              WorkloadIdentityIssuerService
 	WorkloadIdentityFederationRules      WorkloadIdentityFederationRuleService
 	WorkloadIdentityAuthenticationEvents WorkloadIdentityAuthenticationEventService
+	EnterpriseManagedAuth                EnterpriseManagedAuthService
 	// Configure external credential providers like 1Password.
 	CredentialProviders CredentialProviderService
 	// Search the web and retrieve content for selected results.
@@ -132,6 +133,7 @@ func NewClient(opts ...option.RequestOption) (r Client) {
 	r.WorkloadIdentityIssuers = NewWorkloadIdentityIssuerService(opts...)
 	r.WorkloadIdentityFederationRules = NewWorkloadIdentityFederationRuleService(opts...)
 	r.WorkloadIdentityAuthenticationEvents = NewWorkloadIdentityAuthenticationEventService(opts...)
+	r.EnterpriseManagedAuth = NewEnterpriseManagedAuthService(opts...)
 	r.CredentialProviders = NewCredentialProviderService(opts...)
 	r.Search = NewSearchService(opts...)
 

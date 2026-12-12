@@ -1002,6 +1002,63 @@ Methods:
 
 - <code title="get /org/workload_identity_authentication_events">client.WorkloadIdentityAuthenticationEvents.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#WorkloadIdentityAuthenticationEventService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, query <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#WorkloadIdentityAuthenticationEventListParams">WorkloadIdentityAuthenticationEventListParams</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk/packages/pagination">pagination</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk/packages/pagination#OffsetPagination">OffsetPagination</a>[<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#WorkloadIdentityAuthenticationEvent">WorkloadIdentityAuthenticationEvent</a>], <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 
+# EnterpriseManagedAuth
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthSettings">EnterpriseManagedAuthSettings</a>
+
+Methods:
+
+- <code title="get /org/enterprise_managed_auth">client.EnterpriseManagedAuth.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthService.Get">Get</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthSettings">EnterpriseManagedAuthSettings</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="patch /org/enterprise_managed_auth">client.EnterpriseManagedAuth.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthService.Update">Update</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, body <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthUpdateParams">EnterpriseManagedAuthUpdateParams</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthSettings">EnterpriseManagedAuthSettings</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
+## Issuers
+
+Params Types:
+
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerKind">EnterpriseManagedAuthIssuerKind</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthProjectScopeMode">EnterpriseManagedAuthProjectScopeMode</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthSSOConfigParam">EnterpriseManagedAuthSSOConfigParam</a>
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuer">EnterpriseManagedAuthIssuer</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerKind">EnterpriseManagedAuthIssuerKind</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerProblem">EnterpriseManagedAuthIssuerProblem</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthProjectScopeMode">EnterpriseManagedAuthProjectScopeMode</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthSSO">EnterpriseManagedAuthSSO</a>
+
+Methods:
+
+- <code title="post /org/enterprise_managed_auth/issuers">client.EnterpriseManagedAuth.Issuers.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerService.New">New</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, body <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerNewParams">EnterpriseManagedAuthIssuerNewParams</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuer">EnterpriseManagedAuthIssuer</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="get /org/enterprise_managed_auth/issuers/{id}">client.EnterpriseManagedAuth.Issuers.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerService.Get">Get</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, id <a href="https://pkg.go.dev/builtin#string">string</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuer">EnterpriseManagedAuthIssuer</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="patch /org/enterprise_managed_auth/issuers/{id}">client.EnterpriseManagedAuth.Issuers.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerService.Update">Update</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, id <a href="https://pkg.go.dev/builtin#string">string</a>, body <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerUpdateParams">EnterpriseManagedAuthIssuerUpdateParams</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuer">EnterpriseManagedAuthIssuer</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="get /org/enterprise_managed_auth/issuers">client.EnterpriseManagedAuth.Issuers.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, query <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerListParams">EnterpriseManagedAuthIssuerListParams</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk/packages/pagination">pagination</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk/packages/pagination#OffsetPagination">OffsetPagination</a>[<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuer">EnterpriseManagedAuthIssuer</a>], <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="delete /org/enterprise_managed_auth/issuers/{id}">client.EnterpriseManagedAuth.Issuers.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthIssuerService.Delete">Delete</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, id <a href="https://pkg.go.dev/builtin#string">string</a>) <a href="https://pkg.go.dev/builtin#error">error</a></code>
+
+## Connections
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthConnection">EnterpriseManagedAuthConnection</a>
+
+Methods:
+
+- <code title="get /org/enterprise_managed_auth/connections">client.EnterpriseManagedAuth.Connections.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthConnectionService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>) (\*[]<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthConnection">EnterpriseManagedAuthConnection</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
+## Permissions
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthPermissionCatalog">EnterpriseManagedAuthPermissionCatalog</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthPermissionGroup">EnterpriseManagedAuthPermissionGroup</a>
+- <a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthPermissionOption">EnterpriseManagedAuthPermissionOption</a>
+
+Methods:
+
+- <code title="get /org/enterprise_managed_auth/permissions">client.EnterpriseManagedAuth.Permissions.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthPermissionService.Get">Get</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>) (\*<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk">kernel</a>.<a href="https://pkg.go.dev/github.com/kernel/kernel-go-sdk#EnterpriseManagedAuthPermissionCatalog">EnterpriseManagedAuthPermissionCatalog</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
 # CredentialProviders
 
 Params Types:
