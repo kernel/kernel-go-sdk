@@ -43,7 +43,7 @@ func NewAuditLogExportDestinationService(opts ...option.RequestOption) (r AuditL
 }
 
 // Create a paused destination. Activate it with a status update once the
-// destination test passes. Requires an active Enterprise plan.
+// destination test passes. Requires an active paid plan.
 func (r *AuditLogExportDestinationService) New(ctx context.Context, body AuditLogExportDestinationNewParams, opts ...option.RequestOption) (res *AuditLogExportDestination, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "audit-logs/export/destinations"
@@ -63,8 +63,8 @@ func (r *AuditLogExportDestinationService) Get(ctx context.Context, id string, o
 	return res, err
 }
 
-// Apply a partial update to a destination. Requires an active Enterprise plan.
-// Returns 409 when the destination was changed concurrently, because the merged
+// Apply a partial update to a destination. Requires an active paid plan. Returns
+// 409 when the destination was changed concurrently, because the merged
 // configuration this request validated is no longer the one that would be stored;
 // retry against fresh state. Pausing prevents new delivery attempts, but an S3
 // upload already in progress may complete after the response.
@@ -118,7 +118,7 @@ func (r *AuditLogExportDestinationService) Delete(ctx context.Context, id string
 
 // Verify the destination is writable by assuming the configured role and uploading
 // a temporary probe object with the same request metadata as a real delivery.
-// Requires an active Enterprise plan.
+// Requires an active paid plan.
 func (r *AuditLogExportDestinationService) Test(ctx context.Context, id string, opts ...option.RequestOption) (res *AuditLogExportDestinationTestResult, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if id == "" {

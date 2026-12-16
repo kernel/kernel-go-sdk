@@ -1945,16 +1945,16 @@ func (r *CardVaultItemStateAgentcardMasks) UnmarshalJSON(data []byte) error {
 
 // Return the credential item with its collection action. Supported for ready and
 // pending_collection credential items. Always render the same form from every
-// form-supported field; totp and passkey fields have no form input and are
-// omitted. No caller-selected field subsets or form overrides are accepted. Reuse
-// an active Kernel-hosted session or renew an expired session atomically.
-// Customer-hosted forms use their own backend and ordinary item GET/PATCH. Opening
-// the form does not clear values or change readiness or item version. To observe
-// edits on a ready item, record its version and poll GET without wait until the
-// version changes, then reconcile the returned state. Version changes may also
-// come from PATCH; they do not identify a particular form submission.
-// Customer-hosted apps use their own submission callback, including for unchanged
-// forms. The wait parameter waits for readiness, not edits.
+// form-supported field; passkey fields have no form input and are omitted. No
+// caller-selected field subsets or form overrides are accepted. Reuse an active
+// Kernel-hosted session or renew an expired session atomically. Customer-hosted
+// forms use their own backend and ordinary item GET/PATCH. Opening the form does
+// not clear values or change readiness or item version. To observe edits on a
+// ready item, record its version and poll GET without wait until the version
+// changes, then reconcile the returned state. Version changes may also come from
+// PATCH; they do not identify a particular form submission. Customer-hosted apps
+// use their own submission callback, including for unchanged forms. The wait
+// parameter waits for readiness, not edits.
 //
 // The property Type is required.
 type CollectVaultItemOperationRequestParam struct {
@@ -2169,14 +2169,19 @@ const (
 )
 
 // One schema-derived form for the item, available in ready or pending_collection
-// state. Render every form-supported field as editable; omit totp and passkey
-// fields and preserve their stored values. Prefill non-sensitive values, and allow
-// existing sensitive values to be preserved or replaced without ever revealing
-// them. No field subsets or per-request form configuration exist. Validate
-// required fields against the resulting values, including preserved secrets.
-// Submit changed values only, using the version used to render the form. Scoped
-// hosted submission rejects totp and passkey edits; those writes require the
-// ordinary authenticated item API. Customer forms likewise omit them from their
+// state. Render every form-supported field as editable; omit passkey fields and
+// preserve their stored values. Prefill non-sensitive values, and allow existing
+// sensitive values to be preserved or replaced without ever revealing them. No
+// field subsets or per-request form configuration exist. Validate required fields
+// against the resulting values, including preserved secrets. Submit changed values
+// only, using the version used to render the form. A totp field shows whether a
+// seed is stored and accepts a new authenticator secret; leaving it blank keeps
+// the stored seed. Before a totp value is submitted, the form shows the current
+// code and the user confirms the code their authenticator app shows; Kernel-hosted
+// submission verifies that code server-side against the current or an adjacent
+// 30-second window and stores nothing if it doesn't match. Scoped hosted
+// submission rejects passkey edits; those writes require the ordinary
+// authenticated item API. Customer forms likewise omit passkeys from their
 // payloads. Save edits atomically. A successful hosted submission increments the
 // version, marks ready, and consumes the session; an empty edit may complete
 // collection while preserving values. A customer form uses PATCH for changed
@@ -2233,19 +2238,23 @@ type CredentialVaultFieldDefinition struct {
 	// such as passwords, API tokens, and TOTP seeds. Ordinary usernames and email
 	// addresses should be false so the form can display and prefill them.
 	Sensitive bool `json:"sensitive" api:"required"`
-	// Text, email, and password have form inputs; totp and passkey do not and are
+	// Text, email, password, and totp have form inputs; passkey does not and is
 	// omitted from both Kernel-hosted and customer React forms. Password, totp, and
 	// passkey must be sensitive. A totp value is an RFC 4648 Base32 generator seed
-	// (case-insensitive, optional trailing padding), not an otpauth URI or current
-	// code. Reject invalid or empty decoded seeds. Browser fill generates an RFC 6238
-	// code at execution time using HMAC-SHA1, 6 digits, and a 30-second period.
-	// Preserve leading zeros; never fill the seed. Custom algorithms, digits, periods,
-	// and form enrollment are unsupported. A passkey value is a JSON-encoded FIDO
-	// Credential Exchange Format passkey object with unpadded base64url
-	// `credentialId`, `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256
-	// private key), a lowercase `rpId` domain, and optional `username` and
-	// `userDisplayName`. Other CXF members are ignored. Passkeys are never filled into
-	// pages; use arm_passkey to sign in with one and register_passkey to create one.
+	// (case-insensitive, optional trailing padding), not a current code. Through the
+	// item API it must be canonical Base32; reject invalid or empty decoded seeds. A
+	// form takes the authenticator setup key a site shows (spaces and dashes allowed)
+	// or its otpauth://totp link, accepts 16 to 103 Base32 characters, and requires a
+	// current code from the user's authenticator app before saving it. Browser fill
+	// generates an RFC 6238 code at execution time using HMAC-SHA1, 6 digits, and a
+	// 30-second period. Preserve leading zeros; never fill the seed. Custom
+	// algorithms, digits, and periods are unsupported, and forms reject otpauth links
+	// that request them or HOTP. A passkey value is a JSON-encoded FIDO Credential
+	// Exchange Format passkey object with unpadded base64url `credentialId`,
+	// `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256 private key), a
+	// lowercase `rpId` domain, and optional `username` and `userDisplayName`. Other
+	// CXF members are ignored. Passkeys are never filled into pages; use arm_passkey
+	// to sign in with one and register_passkey to create one.
 	//
 	// Any of "text", "email", "password", "totp", "passkey".
 	Type CredentialVaultFieldType `json:"type" api:"required"`
@@ -2279,19 +2288,23 @@ func (r *CredentialVaultFieldDefinition) UnmarshalJSON(data []byte) error {
 type CredentialVaultFieldDefinitionInputParam struct {
 	// Unique stable field name used to key values, updates, and browser fills.
 	Name string `json:"name" api:"required"`
-	// Text, email, and password have form inputs; totp and passkey do not and are
+	// Text, email, password, and totp have form inputs; passkey does not and is
 	// omitted from both Kernel-hosted and customer React forms. Password, totp, and
 	// passkey must be sensitive. A totp value is an RFC 4648 Base32 generator seed
-	// (case-insensitive, optional trailing padding), not an otpauth URI or current
-	// code. Reject invalid or empty decoded seeds. Browser fill generates an RFC 6238
-	// code at execution time using HMAC-SHA1, 6 digits, and a 30-second period.
-	// Preserve leading zeros; never fill the seed. Custom algorithms, digits, periods,
-	// and form enrollment are unsupported. A passkey value is a JSON-encoded FIDO
-	// Credential Exchange Format passkey object with unpadded base64url
-	// `credentialId`, `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256
-	// private key), a lowercase `rpId` domain, and optional `username` and
-	// `userDisplayName`. Other CXF members are ignored. Passkeys are never filled into
-	// pages; use arm_passkey to sign in with one and register_passkey to create one.
+	// (case-insensitive, optional trailing padding), not a current code. Through the
+	// item API it must be canonical Base32; reject invalid or empty decoded seeds. A
+	// form takes the authenticator setup key a site shows (spaces and dashes allowed)
+	// or its otpauth://totp link, accepts 16 to 103 Base32 characters, and requires a
+	// current code from the user's authenticator app before saving it. Browser fill
+	// generates an RFC 6238 code at execution time using HMAC-SHA1, 6 digits, and a
+	// 30-second period. Preserve leading zeros; never fill the seed. Custom
+	// algorithms, digits, and periods are unsupported, and forms reject otpauth links
+	// that request them or HOTP. A passkey value is a JSON-encoded FIDO Credential
+	// Exchange Format passkey object with unpadded base64url `credentialId`,
+	// `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256 private key), a
+	// lowercase `rpId` domain, and optional `username` and `userDisplayName`. Other
+	// CXF members are ignored. Passkeys are never filled into pages; use arm_passkey
+	// to sign in with one and register_passkey to create one.
 	//
 	// Any of "text", "email", "password", "totp", "passkey".
 	Type CredentialVaultFieldType `json:"type,omitzero" api:"required"`
@@ -2322,19 +2335,23 @@ func (r *CredentialVaultFieldDefinitionInputParam) UnmarshalJSON(data []byte) er
 type CredentialVaultFieldInputParam struct {
 	// Unique stable field name used to key values, updates, and browser fills.
 	Name string `json:"name" api:"required"`
-	// Text, email, and password have form inputs; totp and passkey do not and are
+	// Text, email, password, and totp have form inputs; passkey does not and is
 	// omitted from both Kernel-hosted and customer React forms. Password, totp, and
 	// passkey must be sensitive. A totp value is an RFC 4648 Base32 generator seed
-	// (case-insensitive, optional trailing padding), not an otpauth URI or current
-	// code. Reject invalid or empty decoded seeds. Browser fill generates an RFC 6238
-	// code at execution time using HMAC-SHA1, 6 digits, and a 30-second period.
-	// Preserve leading zeros; never fill the seed. Custom algorithms, digits, periods,
-	// and form enrollment are unsupported. A passkey value is a JSON-encoded FIDO
-	// Credential Exchange Format passkey object with unpadded base64url
-	// `credentialId`, `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256
-	// private key), a lowercase `rpId` domain, and optional `username` and
-	// `userDisplayName`. Other CXF members are ignored. Passkeys are never filled into
-	// pages; use arm_passkey to sign in with one and register_passkey to create one.
+	// (case-insensitive, optional trailing padding), not a current code. Through the
+	// item API it must be canonical Base32; reject invalid or empty decoded seeds. A
+	// form takes the authenticator setup key a site shows (spaces and dashes allowed)
+	// or its otpauth://totp link, accepts 16 to 103 Base32 characters, and requires a
+	// current code from the user's authenticator app before saving it. Browser fill
+	// generates an RFC 6238 code at execution time using HMAC-SHA1, 6 digits, and a
+	// 30-second period. Preserve leading zeros; never fill the seed. Custom
+	// algorithms, digits, and periods are unsupported, and forms reject otpauth links
+	// that request them or HOTP. A passkey value is a JSON-encoded FIDO Credential
+	// Exchange Format passkey object with unpadded base64url `credentialId`,
+	// `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256 private key), a
+	// lowercase `rpId` domain, and optional `username` and `userDisplayName`. Other
+	// CXF members are ignored. Passkeys are never filled into pages; use arm_passkey
+	// to sign in with one and register_passkey to create one.
 	//
 	// Any of "text", "email", "password", "totp", "passkey".
 	Type CredentialVaultFieldType `json:"type,omitzero" api:"required"`
@@ -2401,19 +2418,23 @@ func (r *CredentialVaultFieldState) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Text, email, and password have form inputs; totp and passkey do not and are
+// Text, email, password, and totp have form inputs; passkey does not and is
 // omitted from both Kernel-hosted and customer React forms. Password, totp, and
 // passkey must be sensitive. A totp value is an RFC 4648 Base32 generator seed
-// (case-insensitive, optional trailing padding), not an otpauth URI or current
-// code. Reject invalid or empty decoded seeds. Browser fill generates an RFC 6238
-// code at execution time using HMAC-SHA1, 6 digits, and a 30-second period.
-// Preserve leading zeros; never fill the seed. Custom algorithms, digits, periods,
-// and form enrollment are unsupported. A passkey value is a JSON-encoded FIDO
-// Credential Exchange Format passkey object with unpadded base64url
-// `credentialId`, `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256
-// private key), a lowercase `rpId` domain, and optional `username` and
-// `userDisplayName`. Other CXF members are ignored. Passkeys are never filled into
-// pages; use arm_passkey to sign in with one and register_passkey to create one.
+// (case-insensitive, optional trailing padding), not a current code. Through the
+// item API it must be canonical Base32; reject invalid or empty decoded seeds. A
+// form takes the authenticator setup key a site shows (spaces and dashes allowed)
+// or its otpauth://totp link, accepts 16 to 103 Base32 characters, and requires a
+// current code from the user's authenticator app before saving it. Browser fill
+// generates an RFC 6238 code at execution time using HMAC-SHA1, 6 digits, and a
+// 30-second period. Preserve leading zeros; never fill the seed. Custom
+// algorithms, digits, and periods are unsupported, and forms reject otpauth links
+// that request them or HOTP. A passkey value is a JSON-encoded FIDO Credential
+// Exchange Format passkey object with unpadded base64url `credentialId`,
+// `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256 private key), a
+// lowercase `rpId` domain, and optional `username` and `userDisplayName`. Other
+// CXF members are ignored. Passkeys are never filled into pages; use arm_passkey
+// to sign in with one and register_passkey to create one.
 type CredentialVaultFieldType string
 
 const (
@@ -2433,8 +2454,9 @@ type CredentialVaultFieldUpdateParam struct {
 	// reopens collection; clearing an optional field does not prevent readiness.
 	// Values must satisfy the declared field type. For totp, value is the generator
 	// seed, never a current code. For passkey, value is the JSON-encoded CXF passkey
-	// object. Clearing a required totp or passkey field returns 400 because it cannot
-	// be collected in a form.
+	// object. Clearing a required totp field reopens collection, like a password.
+	// Clearing a required passkey field returns 400 because it cannot be collected in
+	// a form.
 	Value param.Opt[string] `json:"value,omitzero"`
 	// Alternative to value for custom credential collection web apps. Use this only if
 	// you run your own credential collection web app and want values encrypted in the
@@ -2485,14 +2507,19 @@ type CredentialVaultItem struct {
 	// underlying credential are read at fill time and do not change the version.
 	Version int64 `json:"version" api:"required"`
 	// One schema-derived form for the item, available in ready or pending_collection
-	// state. Render every form-supported field as editable; omit totp and passkey
-	// fields and preserve their stored values. Prefill non-sensitive values, and allow
-	// existing sensitive values to be preserved or replaced without ever revealing
-	// them. No field subsets or per-request form configuration exist. Validate
-	// required fields against the resulting values, including preserved secrets.
-	// Submit changed values only, using the version used to render the form. Scoped
-	// hosted submission rejects totp and passkey edits; those writes require the
-	// ordinary authenticated item API. Customer forms likewise omit them from their
+	// state. Render every form-supported field as editable; omit passkey fields and
+	// preserve their stored values. Prefill non-sensitive values, and allow existing
+	// sensitive values to be preserved or replaced without ever revealing them. No
+	// field subsets or per-request form configuration exist. Validate required fields
+	// against the resulting values, including preserved secrets. Submit changed values
+	// only, using the version used to render the form. A totp field shows whether a
+	// seed is stored and accepts a new authenticator secret; leaving it blank keeps
+	// the stored seed. Before a totp value is submitted, the form shows the current
+	// code and the user confirms the code their authenticator app shows; Kernel-hosted
+	// submission verifies that code server-side against the current or an adjacent
+	// 30-second window and stores nothing if it doesn't match. Scoped hosted
+	// submission rejects passkey edits; those writes require the ordinary
+	// authenticated item API. Customer forms likewise omit passkeys from their
 	// payloads. Save edits atomically. A successful hosted submission increments the
 	// version, marks ready, and consumes the session; an empty edit may complete
 	// collection while preserving values. A customer form uses PATCH for changed
@@ -3003,8 +3030,9 @@ type CredentialVaultItemSpecUpdateParam struct {
 	Domain param.Opt[string] `json:"domain,omitzero"`
 	// Field definitions to append, with the same defaults as creation. Set their
 	// values in `fields` in the same update. Names must be unique after removals; at
-	// most 32 fields may result. A required totp or passkey field needs a value in
-	// `fields`.
+	// most 32 fields may result. A required passkey field needs a value in `fields`. A
+	// required totp field without a value leaves the item pending_collection until a
+	// form or a later update sets it.
 	AddFields []CredentialVaultFieldDefinitionInputParam `json:"add_fields,omitzero"`
 	Fields    map[string]CredentialVaultFieldUpdateParam `json:"fields,omitzero"`
 	// Names of fields to delete with their values. Unknown names return 400. At least
@@ -4426,19 +4454,23 @@ func (r *LinkUserInfoAgentWalletStepUp) UnmarshalJSON(data []byte) error {
 }
 
 type ManagedAuthCredentialVaultField struct {
-	// Text, email, and password have form inputs; totp and passkey do not and are
+	// Text, email, password, and totp have form inputs; passkey does not and is
 	// omitted from both Kernel-hosted and customer React forms. Password, totp, and
 	// passkey must be sensitive. A totp value is an RFC 4648 Base32 generator seed
-	// (case-insensitive, optional trailing padding), not an otpauth URI or current
-	// code. Reject invalid or empty decoded seeds. Browser fill generates an RFC 6238
-	// code at execution time using HMAC-SHA1, 6 digits, and a 30-second period.
-	// Preserve leading zeros; never fill the seed. Custom algorithms, digits, periods,
-	// and form enrollment are unsupported. A passkey value is a JSON-encoded FIDO
-	// Credential Exchange Format passkey object with unpadded base64url
-	// `credentialId`, `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256
-	// private key), a lowercase `rpId` domain, and optional `username` and
-	// `userDisplayName`. Other CXF members are ignored. Passkeys are never filled into
-	// pages; use arm_passkey to sign in with one and register_passkey to create one.
+	// (case-insensitive, optional trailing padding), not a current code. Through the
+	// item API it must be canonical Base32; reject invalid or empty decoded seeds. A
+	// form takes the authenticator setup key a site shows (spaces and dashes allowed)
+	// or its otpauth://totp link, accepts 16 to 103 Base32 characters, and requires a
+	// current code from the user's authenticator app before saving it. Browser fill
+	// generates an RFC 6238 code at execution time using HMAC-SHA1, 6 digits, and a
+	// 30-second period. Preserve leading zeros; never fill the seed. Custom
+	// algorithms, digits, and periods are unsupported, and forms reject otpauth links
+	// that request them or HOTP. A passkey value is a JSON-encoded FIDO Credential
+	// Exchange Format passkey object with unpadded base64url `credentialId`,
+	// `userHandle` (at most 64 bytes), and `key` (a PKCS#8 ECDSA P-256 private key), a
+	// lowercase `rpId` domain, and optional `username` and `userDisplayName`. Other
+	// CXF members are ignored. Passkeys are never filled into pages; use arm_passkey
+	// to sign in with one and register_passkey to create one.
 	//
 	// Any of "text", "email", "password", "totp", "passkey".
 	Type CredentialVaultFieldType `json:"type" api:"required"`
@@ -10821,16 +10853,16 @@ type VaultItemPerformOperationParams struct {
 	// This field is a request body variant, only one variant field can be set. Return
 	// the credential item with its collection action. Supported for ready and
 	// pending_collection credential items. Always render the same form from every
-	// form-supported field; totp and passkey fields have no form input and are
-	// omitted. No caller-selected field subsets or form overrides are accepted. Reuse
-	// an active Kernel-hosted session or renew an expired session atomically.
-	// Customer-hosted forms use their own backend and ordinary item GET/PATCH. Opening
-	// the form does not clear values or change readiness or item version. To observe
-	// edits on a ready item, record its version and poll GET without wait until the
-	// version changes, then reconcile the returned state. Version changes may also
-	// come from PATCH; they do not identify a particular form submission.
-	// Customer-hosted apps use their own submission callback, including for unchanged
-	// forms. The wait parameter waits for readiness, not edits.
+	// form-supported field; passkey fields have no form input and are omitted. No
+	// caller-selected field subsets or form overrides are accepted. Reuse an active
+	// Kernel-hosted session or renew an expired session atomically. Customer-hosted
+	// forms use their own backend and ordinary item GET/PATCH. Opening the form does
+	// not clear values or change readiness or item version. To observe edits on a
+	// ready item, record its version and poll GET without wait until the version
+	// changes, then reconcile the returned state. Version changes may also come from
+	// PATCH; they do not identify a particular form submission. Customer-hosted apps
+	// use their own submission callback, including for unchanged forms. The wait
+	// parameter waits for readiness, not edits.
 	OfCollect *CollectVaultItemOperationRequestParam `json:",inline"`
 	// This field is a request body variant, only one variant field can be set. Prepare
 	// an unused AgentCard card for a supported checkout. Deliver the returned approval

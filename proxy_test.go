@@ -120,6 +120,7 @@ func TestProxyListWithOptionalParams(t *testing.T) {
 		Limit:     kernel.Int(1),
 		Name:      kernel.String("name"),
 		Offset:    kernel.Int(0),
+		PageToken: kernel.String("page_token"),
 		Query:     kernel.String("query"),
 	})
 	if err != nil {

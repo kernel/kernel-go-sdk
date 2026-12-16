@@ -104,6 +104,11 @@ func (r *BrowserService) Get(ctx context.Context, idOrName string, query Browser
 // storage bucket and that storage is paused or Kernel can't reach it, or the
 // object there doesn't start with a profile archive's header or is larger than 4
 // GiB.
+//
+// A proxy change that affects location applies the new location before saving the
+// proxy binding. Traffic switches asynchronously. If the API returns
+// `browser_location_unconfirmed`, create a new browser. If applying a saved
+// override fails without a proxy change, retry the location update.
 func (r *BrowserService) Update(ctx context.Context, idOrName string, body BrowserUpdateParams, opts ...option.RequestOption) (res *BrowserUpdateResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if idOrName == "" {
@@ -511,17 +516,19 @@ func (r *BrowserFingerprintParam) UnmarshalJSON(data []byte) error {
 type BrowserLocation struct {
 	// Effective canonical BCP 47 formatting locale selected for the browser session.
 	Locale string `json:"locale" api:"required"`
-	// Where one effective browser location field came from. `override` is set
-	// explicitly on the session; `default` comes from the browser's region.
+	// Source of the selected timezone or locale. `override` is set on the session,
+	// `proxy` comes from the proxy's configured geography, and `default` comes from
+	// the browser region.
 	//
-	// Any of "override", "default".
+	// Any of "override", "proxy", "default".
 	LocaleSource BrowserLocationSource `json:"locale_source" api:"required"`
 	// Effective IANA timezone selected for the browser session.
 	Timezone string `json:"timezone" api:"required"`
-	// Where one effective browser location field came from. `override` is set
-	// explicitly on the session; `default` comes from the browser's region.
+	// Source of the selected timezone or locale. `override` is set on the session,
+	// `proxy` comes from the proxy's configured geography, and `default` comes from
+	// the browser region.
 	//
-	// Any of "override", "default".
+	// Any of "override", "proxy", "default".
 	TimezoneSource BrowserLocationSource `json:"timezone_source" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -541,11 +548,9 @@ func (r *BrowserLocation) UnmarshalJSON(data []byte) error {
 }
 
 type BrowserLocationRequestParam struct {
-	// Session-only supported canonical BCP 47 locale override. Omit to use the default
-	// for the browser's region.
+	// Supported canonical BCP 47 locale override for this session.
 	Locale param.Opt[string] `json:"locale,omitzero"`
-	// Session-only IANA timezone override. Omit to use the default for the browser's
-	// region.
+	// IANA timezone override for this session.
 	Timezone param.Opt[string] `json:"timezone,omitzero"`
 	paramObj
 }
@@ -558,23 +563,24 @@ func (r *BrowserLocationRequestParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Where one effective browser location field came from. `override` is set
-// explicitly on the session; `default` comes from the browser's region.
+// Source of the selected timezone or locale. `override` is set on the session,
+// `proxy` comes from the proxy's configured geography, and `default` comes from
+// the browser region.
 type BrowserLocationSource string
 
 const (
 	BrowserLocationSourceOverride BrowserLocationSource = "override"
+	BrowserLocationSourceProxy    BrowserLocationSource = "proxy"
 	BrowserLocationSourceDefault  BrowserLocationSource = "default"
 )
 
-// Omit a field to leave it unchanged, set a string override, or set null to clear
-// the override and use the default for the browser's region.
+// Omit a field to keep its override, set a string to replace it, or set `null` to
+// clear it and use the session's proxy-derived value if available, otherwise the
+// browser region default.
 type BrowserLocationUpdateRequestParam struct {
-	// Session-only supported canonical BCP 47 locale override. Null clears the
-	// override and uses the browser region's default.
+	// Supported canonical BCP 47 locale override for this session.
 	Locale param.Opt[string] `json:"locale,omitzero"`
-	// Session-only IANA timezone override. Null clears the override and uses the
-	// browser region's default.
+	// IANA timezone override for this session.
 	Timezone param.Opt[string] `json:"timezone,omitzero"`
 	paramObj
 }
@@ -2445,8 +2451,7 @@ type BrowserNewParams struct {
 	// Start replay recording as part of creating this browser session.
 	StartReplay param.Opt[bool] `json:"start_replay,omitzero"`
 	// Optional URL to open when the browser session is created. Navigation is
-	// best-effort, so navigation failures do not prevent the session from being
-	// created.
+	// best-effort and is attempted after any location settings are applied.
 	StartURL param.Opt[string] `json:"start_url,omitzero"`
 	// If true, enables challenge handling and, when proxy is omitted, uses Kernel's
 	// default stealth proxy. Defaults to false. Equivalent to
@@ -2490,8 +2495,9 @@ type BrowserNewParams struct {
 	// headless=false, gpu=false, and default memory. Omit to preserve the default
 	// browser behavior.
 	Fingerprint BrowserFingerprintParam `json:"fingerprint,omitzero"`
-	// Optional session-only timezone and locale overrides. Each omitted field uses the
-	// default for the browser's region. start_url opens once the location applies.
+	// Optional timezone and locale overrides. Each omitted field uses the managed
+	// proxy's configured geography when available for the session, otherwise the
+	// browser region default.
 	Location BrowserLocationRequestParam `json:"location,omitzero"`
 	// Memory for a non-GPU browser. Headless: 1GiB (default), 2GiB, or 4GiB. Headful:
 	// 8GiB (default) or 16GiB.
@@ -2508,10 +2514,10 @@ type BrowserNewParams struct {
 	// 403 `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
 	// Requests can return 503 `platform_unavailable` when no macOS capacity is
 	// configured. A macOS request that sets `headless: true`, `memory`, `gpu`,
-	// `video_memory`, `profile`, `fingerprint`, `bandwidth`,
-	// `standby_idle_timeout_seconds`, or a region other than `us-east` returns 400
-	// `unsupported_configuration`, listing those fields in `unsupported_fields`.
-	// Browser locale and timezone overrides do not change placement.
+	// `video_memory`, `fingerprint`, `bandwidth`, `standby_idle_timeout_seconds`, or a
+	// region other than `us-east` returns 400 `unsupported_configuration`, listing
+	// those fields in `unsupported_fields`. Browser locale and timezone overrides do
+	// not change placement.
 	Platform BrowserPlatformParam `json:"platform,omitzero"`
 	// Profile selection for the browser session. Provide either id or name. If
 	// specified, the matching profile will be loaded into the browser session.
@@ -2754,13 +2760,9 @@ type BrowserUpdateParams struct {
 	// the browser can't apply the change right now; retry later. The limits are not
 	// returned in browser responses.
 	Bandwidth BrowserBandwidthParam `json:"bandwidth,omitzero"`
-	// Session-only timezone and locale overrides. Omit the object or a field to leave
-	// it unchanged; set a string to override; set null to clear that field and use the
-	// browser region's default. A browser that cannot change location refuses the
-	// request before anything changes. The location applies after the request's other
-	// changes, and start_url opens once it has applied. If applying it fails, the
-	// other changes and the saved override remain and start_url does not open; retry
-	// the request to apply both.
+	// Omit a field to keep its override, set a string to replace it, or set `null` to
+	// clear it and use the session's proxy-derived value if available, otherwise the
+	// browser region default.
 	Location BrowserLocationUpdateRequestParam `json:"location,omitzero"`
 	// Network configuration changes to apply to the running browser session.
 	Network BrowserNetworkUpdateParam `json:"network,omitzero"`
