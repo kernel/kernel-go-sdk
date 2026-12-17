@@ -122,7 +122,7 @@ func (r *BrowserService) Update(ctx context.Context, idOrName string, body Brows
 
 // List all browser sessions with pagination support. Use status parameter to
 // filter by session state.
-func (r *BrowserService) List(ctx context.Context, query BrowserListParams, opts ...option.RequestOption) (res *pagination.OffsetPagination[BrowserListResponse], err error) {
+func (r *BrowserService) List(ctx context.Context, query BrowserListParams, opts ...option.RequestOption) (res *pagination.PageTokenPagination[BrowserListResponse], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
@@ -141,8 +141,8 @@ func (r *BrowserService) List(ctx context.Context, query BrowserListParams, opts
 
 // List all browser sessions with pagination support. Use status parameter to
 // filter by session state.
-func (r *BrowserService) ListAutoPaging(ctx context.Context, query BrowserListParams, opts ...option.RequestOption) *pagination.OffsetPaginationAutoPager[BrowserListResponse] {
-	return pagination.NewOffsetPaginationAutoPager(r.List(ctx, query, opts...))
+func (r *BrowserService) ListAutoPaging(ctx context.Context, query BrowserListParams, opts ...option.RequestOption) *pagination.PageTokenPaginationAutoPager[BrowserListResponse] {
+	return pagination.NewPageTokenPaginationAutoPager(r.List(ctx, query, opts...))
 }
 
 // Sends an HTTP request through Chrome's HTTP request stack, inheriting the
@@ -2929,8 +2929,11 @@ type BrowserListParams struct {
 	IncludeDeleted param.Opt[bool] `query:"include_deleted,omitzero" json:"-"`
 	// Maximum number of results to return. Defaults to 20, maximum 100.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
-	// Number of results to skip. Defaults to 0.
+	// Deprecated: Use page_token instead. Number of results to skip. Defaults to 0.
+	// Ignored when page_token is set.
 	Offset param.Opt[int64] `query:"offset,omitzero" json:"-"`
+	// Page token from X-Next-Page-Token for the next page of results.
+	PageToken param.Opt[string] `query:"page_token,omitzero" json:"-"`
 	// Search browsers by name, session ID, profile name or ID, proxy ID, or pool name.
 	// With `status=deleted` or `status=all`, only browsers created in the last 24
 	// hours are searched, including active ones; use `status=active` to search all

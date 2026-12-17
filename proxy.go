@@ -1787,8 +1787,8 @@ type ProxyListParams struct {
 	// matching is case- and accent-insensitive. Names are not required to be unique,
 	// so multiple proxies may match.
 	Name param.Opt[string] `query:"name,omitzero" json:"-"`
-	// Offset the number of proxies to return. Ignored when page_token is set. Prefer
-	// page_token for paging through results.
+	// Deprecated: Use page_token instead. Offset the number of proxies to return.
+	// Ignored when page_token is set.
 	Offset param.Opt[int64] `query:"offset,omitzero" json:"-"`
 	// Page token from X-Next-Page-Token for the next page of results.
 	PageToken param.Opt[string] `query:"page_token,omitzero" json:"-"`

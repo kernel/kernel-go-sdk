@@ -332,6 +332,7 @@ func TestBrowserListWithOptionalParams(t *testing.T) {
 		IncludeDeleted: kernel.Bool(true),
 		Limit:          kernel.Int(1),
 		Offset:         kernel.Int(0),
+		PageToken:      kernel.String("page_token"),
 		Query:          kernel.String("query"),
 		Region:         kernel.BrowserListParamsRegionUsEast,
 		Status:         kernel.BrowserListParamsStatusActive,
