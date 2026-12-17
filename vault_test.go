@@ -86,7 +86,7 @@ func TestVaultDelete(t *testing.T) {
 	}
 }
 
-func TestVaultGetEncryptionKey(t *testing.T) {
+func TestVaultGetEncryptionKeyWithOptionalParams(t *testing.T) {
 	t.Skip("Mock server tests are disabled")
 	baseURL := "http://localhost:4010"
 	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
@@ -99,7 +99,13 @@ func TestVaultGetEncryptionKey(t *testing.T) {
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey("My API Key"),
 	)
-	_, err := client.Vaults.GetEncryptionKey(context.TODO(), "id_or_name")
+	_, err := client.Vaults.GetEncryptionKey(
+		context.TODO(),
+		"id_or_name",
+		kernel.VaultGetEncryptionKeyParams{
+			Alg: kernel.VaultGetEncryptionKeyParamsAlgRsaOaep256,
+		},
+	)
 	if err != nil {
 		var apierr *kernel.Error
 		if errors.As(err, &apierr) {

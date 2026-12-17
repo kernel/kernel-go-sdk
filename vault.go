@@ -4,6 +4,7 @@ package kernel
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -104,14 +105,14 @@ func (r *VaultService) Delete(ctx context.Context, idOrName string, opts ...opti
 // encrypts each value to this key, your backend forwards the ciphertext unchanged
 // as encrypted_value when creating or updating a credential item in this vault,
 // and Kernel decrypts it.
-func (r *VaultService) GetEncryptionKey(ctx context.Context, idOrName string, opts ...option.RequestOption) (res *VaultEncryptionKey, err error) {
+func (r *VaultService) GetEncryptionKey(ctx context.Context, idOrName string, query VaultGetEncryptionKeyParams, opts ...option.RequestOption) (res *VaultEncryptionKeyUnion, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if idOrName == "" {
 		err = errors.New("missing required id_or_name parameter")
 		return nil, err
 	}
 	path := fmt.Sprintf("vaults/%s/encryption_key", idOrName)
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
 
@@ -148,24 +149,17 @@ func (r *Vault) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Public key for encrypted_value on credential fields. Use this only if you run
-// your own credential collection web app and want values encrypted in the browser,
-// sent to your backend still encrypted, and forwarded to Kernel's API still
-// encrypted. In every other case, including server-side code that already holds
-// the plaintext, use value. Each vault has its own key; a value encrypted for one
-// vault is rejected by every other vault. The key is created on first request and
-// stays the same for the vault's lifetime, so it may be cached.
-type VaultEncryptionKey struct {
+type VaultEcEncryptionKey struct {
 	// JWE key management algorithm.
 	//
 	// Any of "ECDH-ES".
-	Alg VaultEncryptionKeyAlg `json:"alg" api:"required"`
+	Alg VaultEcEncryptionKeyAlg `json:"alg" api:"required"`
 	// JWE content encryption algorithm.
 	//
 	// Any of "A256GCM".
-	Enc VaultEncryptionKeyEnc `json:"enc" api:"required"`
+	Enc VaultEcEncryptionKeyEnc `json:"enc" api:"required"`
 	// P-256 public key in JWK form.
-	Jwk VaultEncryptionKeyJwk `json:"jwk" api:"required"`
+	Jwk VaultEcEncryptionKeyJwk `json:"jwk" api:"required"`
 	// Key ID. Set it as the kid protected header of every encrypted_value.
 	Kid string `json:"kid" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -180,27 +174,27 @@ type VaultEncryptionKey struct {
 }
 
 // Returns the unmodified JSON received from the API
-func (r VaultEncryptionKey) RawJSON() string { return r.JSON.raw }
-func (r *VaultEncryptionKey) UnmarshalJSON(data []byte) error {
+func (r VaultEcEncryptionKey) RawJSON() string { return r.JSON.raw }
+func (r *VaultEcEncryptionKey) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
 // JWE key management algorithm.
-type VaultEncryptionKeyAlg string
+type VaultEcEncryptionKeyAlg string
 
 const (
-	VaultEncryptionKeyAlgEcdhEs VaultEncryptionKeyAlg = "ECDH-ES"
+	VaultEcEncryptionKeyAlgEcdhEs VaultEcEncryptionKeyAlg = "ECDH-ES"
 )
 
 // JWE content encryption algorithm.
-type VaultEncryptionKeyEnc string
+type VaultEcEncryptionKeyEnc string
 
 const (
-	VaultEncryptionKeyEncA256Gcm VaultEncryptionKeyEnc = "A256GCM"
+	VaultEcEncryptionKeyEncA256Gcm VaultEcEncryptionKeyEnc = "A256GCM"
 )
 
 // P-256 public key in JWK form.
-type VaultEncryptionKeyJwk struct {
+type VaultEcEncryptionKeyJwk struct {
 	// Any of "P-256".
 	Crv string `json:"crv" api:"required"`
 	// Any of "EC".
@@ -221,8 +215,176 @@ type VaultEncryptionKeyJwk struct {
 }
 
 // Returns the unmodified JSON received from the API
-func (r VaultEncryptionKeyJwk) RawJSON() string { return r.JSON.raw }
-func (r *VaultEncryptionKeyJwk) UnmarshalJSON(data []byte) error {
+func (r VaultEcEncryptionKeyJwk) RawJSON() string { return r.JSON.raw }
+func (r *VaultEcEncryptionKeyJwk) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// VaultEncryptionKeyUnion contains all possible properties and values from
+// [VaultEcEncryptionKey], [VaultRsaEncryptionKey].
+//
+// Use the [VaultEncryptionKeyUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type VaultEncryptionKeyUnion struct {
+	// Any of "ECDH-ES", "RSA-OAEP-256".
+	Alg string `json:"alg"`
+	Enc string `json:"enc"`
+	// This field is a union of [VaultEcEncryptionKeyJwk], [VaultRsaEncryptionKeyJwk]
+	Jwk  VaultEncryptionKeyUnionJwk `json:"jwk"`
+	Kid  string                     `json:"kid"`
+	JSON struct {
+		Alg respjson.Field
+		Enc respjson.Field
+		Jwk respjson.Field
+		Kid respjson.Field
+		raw string
+	} `json:"-"`
+}
+
+// anyVaultEncryptionKey is implemented by each variant of
+// [VaultEncryptionKeyUnion] to add type safety for the return type of
+// [VaultEncryptionKeyUnion.AsAny]
+type anyVaultEncryptionKey interface {
+	implVaultEncryptionKeyUnion()
+}
+
+func (VaultEcEncryptionKey) implVaultEncryptionKeyUnion()  {}
+func (VaultRsaEncryptionKey) implVaultEncryptionKeyUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := VaultEncryptionKeyUnion.AsAny().(type) {
+//	case kernel.VaultEcEncryptionKey:
+//	case kernel.VaultRsaEncryptionKey:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u VaultEncryptionKeyUnion) AsAny() anyVaultEncryptionKey {
+	switch u.Alg {
+	case "ECDH-ES":
+		return u.AsEcdhEs()
+	case "RSA-OAEP-256":
+		return u.AsRsaOaep256()
+	}
+	return nil
+}
+
+func (u VaultEncryptionKeyUnion) AsEcdhEs() (v VaultEcEncryptionKey) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u VaultEncryptionKeyUnion) AsRsaOaep256() (v VaultRsaEncryptionKey) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u VaultEncryptionKeyUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *VaultEncryptionKeyUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// VaultEncryptionKeyUnionJwk is an implicit subunion of [VaultEncryptionKeyUnion].
+// VaultEncryptionKeyUnionJwk provides convenient access to the sub-properties of
+// the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [VaultEncryptionKeyUnion].
+type VaultEncryptionKeyUnionJwk struct {
+	// This field is from variant [VaultEcEncryptionKeyJwk].
+	Crv string `json:"crv"`
+	Kty string `json:"kty"`
+	// This field is from variant [VaultEcEncryptionKeyJwk].
+	X string `json:"x"`
+	// This field is from variant [VaultEcEncryptionKeyJwk].
+	Y string `json:"y"`
+	// This field is from variant [VaultRsaEncryptionKeyJwk].
+	E string `json:"e"`
+	// This field is from variant [VaultRsaEncryptionKeyJwk].
+	N    string `json:"n"`
+	JSON struct {
+		Crv respjson.Field
+		Kty respjson.Field
+		X   respjson.Field
+		Y   respjson.Field
+		E   respjson.Field
+		N   respjson.Field
+		raw string
+	} `json:"-"`
+}
+
+func (r *VaultEncryptionKeyUnionJwk) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type VaultRsaEncryptionKey struct {
+	// JWE key management algorithm.
+	//
+	// Any of "RSA-OAEP-256".
+	Alg VaultRsaEncryptionKeyAlg `json:"alg" api:"required"`
+	// JWE content encryption algorithm.
+	//
+	// Any of "A256GCM".
+	Enc VaultRsaEncryptionKeyEnc `json:"enc" api:"required"`
+	// RSA public key in JWK form.
+	Jwk VaultRsaEncryptionKeyJwk `json:"jwk" api:"required"`
+	// Key ID. Set it as the kid protected header of every encrypted_value.
+	Kid string `json:"kid" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Alg         respjson.Field
+		Enc         respjson.Field
+		Jwk         respjson.Field
+		Kid         respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r VaultRsaEncryptionKey) RawJSON() string { return r.JSON.raw }
+func (r *VaultRsaEncryptionKey) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// JWE key management algorithm.
+type VaultRsaEncryptionKeyAlg string
+
+const (
+	VaultRsaEncryptionKeyAlgRsaOaep256 VaultRsaEncryptionKeyAlg = "RSA-OAEP-256"
+)
+
+// JWE content encryption algorithm.
+type VaultRsaEncryptionKeyEnc string
+
+const (
+	VaultRsaEncryptionKeyEncA256Gcm VaultRsaEncryptionKeyEnc = "A256GCM"
+)
+
+// RSA public key in JWK form.
+type VaultRsaEncryptionKeyJwk struct {
+	// Base64url-encoded public exponent.
+	E string `json:"e" api:"required"`
+	// Any of "RSA".
+	Kty string `json:"kty" api:"required"`
+	// Base64url-encoded modulus.
+	N string `json:"n" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		E           respjson.Field
+		Kty         respjson.Field
+		N           respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r VaultRsaEncryptionKeyJwk) RawJSON() string { return r.JSON.raw }
+func (r *VaultRsaEncryptionKeyJwk) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -241,6 +403,31 @@ func (r VaultListParams) URLQuery() (v url.Values, err error) {
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
+
+type VaultGetEncryptionKeyParams struct {
+	// Request RSA-OAEP-256 for browser-encrypted credential values.
+	//
+	// Any of "ECDH-ES", "RSA-OAEP-256".
+	Alg VaultGetEncryptionKeyParamsAlg `query:"alg,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [VaultGetEncryptionKeyParams]'s query parameters as
+// `url.Values`.
+func (r VaultGetEncryptionKeyParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
+}
+
+// Request RSA-OAEP-256 for browser-encrypted credential values.
+type VaultGetEncryptionKeyParamsAlg string
+
+const (
+	VaultGetEncryptionKeyParamsAlgEcdhEs     VaultGetEncryptionKeyParamsAlg = "ECDH-ES"
+	VaultGetEncryptionKeyParamsAlgRsaOaep256 VaultGetEncryptionKeyParamsAlg = "RSA-OAEP-256"
+)
 
 type VaultUpsertParams struct {
 	// Immutable name used to create or retrieve the vault.
