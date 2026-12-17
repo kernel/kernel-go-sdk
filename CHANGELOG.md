@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.164.0](https://github.com/kernel/kernel-go-sdk/compare/v0.163.0...v0.164.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* page browsers.list by page token
+
+### Features
+
+* page browsers.list by page token ([9a4dd4e](https://github.com/kernel/kernel-go-sdk/commit/9a4dd4e2b921a6cf5195de1566ac647276b955e6))
+* Support RSA-OAEP-256 for encrypted vault credential values ([f5da4cd](https://github.com/kernel/kernel-go-sdk/commit/f5da4cdf5bb491debbcc8fb17d320dd808b5a8a3))
+
 ## [0.163.0](https://github.com/kernel/kernel-go-sdk/compare/v0.162.0...v0.163.0) (2026-12-16)
 
 
