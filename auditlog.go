@@ -103,6 +103,12 @@ type AuditLogEntry struct {
 	UserAgent string `json:"user_agent" api:"required"`
 	// ID of the authenticated user, if any.
 	UserID string `json:"user_id" api:"required"`
+	// A committed change to a resource. A change made by Kernel support is its own
+	// record, with `auth_strategy` set to `kernel_staff`, `email` set to the display
+	// name `Kernel support`, and empty HTTP fields (method, path, route, domain,
+	// client_ip, user_agent). A change made through the API instead appears on the
+	// record of that request.
+	Change AuditLogEntryChange `json:"change"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		AuthStrategy respjson.Field
@@ -117,6 +123,7 @@ type AuditLogEntry struct {
 		Timestamp    respjson.Field
 		UserAgent    respjson.Field
 		UserID       respjson.Field
+		Change       respjson.Field
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
@@ -125,6 +132,106 @@ type AuditLogEntry struct {
 // Returns the unmodified JSON received from the API
 func (r AuditLogEntry) RawJSON() string { return r.JSON.raw }
 func (r *AuditLogEntry) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// A committed change to a resource. A change made by Kernel support is its own
+// record, with `auth_strategy` set to `kernel_staff`, `email` set to the display
+// name `Kernel support`, and empty HTTP fields (method, path, route, domain,
+// client_ip, user_agent). A change made through the API instead appears on the
+// record of that request.
+type AuditLogEntryChange struct {
+	// Any of "create", "update", "delete".
+	Action string `json:"action" api:"required"`
+	// ID of the changed resource.
+	ResourceID string `json:"resource_id" api:"required"`
+	// Type of the changed resource.
+	ResourceType string `json:"resource_type" api:"required"`
+	// Values of the resource fields that changed. Only fields that were set appear.
+	// Absent on the old side of a create and the new side of a delete.
+	New AuditLogEntryChangeNew `json:"new"`
+	// Values of the resource fields that changed. Only fields that were set appear.
+	// Absent on the old side of a create and the new side of a delete.
+	Old AuditLogEntryChangeOld `json:"old"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Action       respjson.Field
+		ResourceID   respjson.Field
+		ResourceType respjson.Field
+		New          respjson.Field
+		Old          respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r AuditLogEntryChange) RawJSON() string { return r.JSON.raw }
+func (r *AuditLogEntryChange) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Values of the resource fields that changed. Only fields that were set appear.
+// Absent on the old side of a create and the new side of a delete.
+type AuditLogEntryChangeNew struct {
+	Bucket     string   `json:"bucket"`
+	KmsKeyID   string   `json:"kms_key_id"`
+	Prefix     string   `json:"prefix"`
+	ProjectIDs []string `json:"project_ids"`
+	Region     string   `json:"region"`
+	RoleArn    string   `json:"role_arn"`
+	Scope      string   `json:"scope"`
+	Status     string   `json:"status"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Bucket      respjson.Field
+		KmsKeyID    respjson.Field
+		Prefix      respjson.Field
+		ProjectIDs  respjson.Field
+		Region      respjson.Field
+		RoleArn     respjson.Field
+		Scope       respjson.Field
+		Status      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r AuditLogEntryChangeNew) RawJSON() string { return r.JSON.raw }
+func (r *AuditLogEntryChangeNew) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Values of the resource fields that changed. Only fields that were set appear.
+// Absent on the old side of a create and the new side of a delete.
+type AuditLogEntryChangeOld struct {
+	Bucket     string   `json:"bucket"`
+	KmsKeyID   string   `json:"kms_key_id"`
+	Prefix     string   `json:"prefix"`
+	ProjectIDs []string `json:"project_ids"`
+	Region     string   `json:"region"`
+	RoleArn    string   `json:"role_arn"`
+	Scope      string   `json:"scope"`
+	Status     string   `json:"status"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Bucket      respjson.Field
+		KmsKeyID    respjson.Field
+		Prefix      respjson.Field
+		ProjectIDs  respjson.Field
+		Region      respjson.Field
+		RoleArn     respjson.Field
+		Scope       respjson.Field
+		Status      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r AuditLogEntryChangeOld) RawJSON() string { return r.JSON.raw }
+func (r *AuditLogEntryChangeOld) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

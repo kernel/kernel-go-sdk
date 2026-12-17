@@ -47,7 +47,12 @@ func NewAPIKeyService(opts ...option.RequestOption) (r APIKeyService) {
 // actions and resources, and each statement may carry a `condition`. A `source_ip`
 // condition restricts the statement to requests whose client address falls inside
 // its CIDR networks, so a key limited to your egress IP ranges only works from
-// your network, even if its secret leaks.
+// your network, even if its secret leaks. When the organization enables the
+// new-key source IP default, every personal key is instead restricted to the
+// address the creation request came from: the created key carries that single
+// network in `source_networks` and works only from it. The restriction is
+// independent of the key's policy, applies whether or not the key carries one, and
+// can be replaced or removed later with `source_networks` on the update endpoint.
 func (r *APIKeyService) New(ctx context.Context, body APIKeyNewParams, opts ...option.RequestOption) (res *CreatedAPIKey, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "org/api_keys"
@@ -177,6 +182,10 @@ type APIKey struct {
 	Principal APIKeyPrincipal `json:"principal"`
 	// Organization-owned service principal, when linked.
 	ServiceAccountID string `json:"service_account_id"`
+	// CIDR networks the key is restricted to; requests from outside them are rejected.
+	// Null means the key is not network restricted. Enforced apart from the key's
+	// policy, so it applies to ordinary keys and scoped keys alike.
+	SourceNetworks []string `json:"source_networks" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID               respjson.Field
@@ -192,6 +201,7 @@ type APIKey struct {
 		Policy           respjson.Field
 		Principal        respjson.Field
 		ServiceAccountID respjson.Field
+		SourceNetworks   respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -497,6 +507,10 @@ type APIKeyUpdateParams struct {
 	// changes IP allowlisting without rotating the credential. Requires
 	// api_keys:set_policy on the key.
 	Policy APIKeyUpdateParamsPolicy `json:"policy,omitzero"`
+	// CIDR networks that replace the key's network restriction. An empty array removes
+	// the restriction; an absent field leaves it unchanged. Requires
+	// api_keys:set_policy on the key.
+	SourceNetworks []string `json:"source_networks,omitzero"`
 	paramObj
 }
 
@@ -621,6 +635,11 @@ type APIKeyListParams struct {
 	Query param.Opt[string] `query:"query,omitzero" json:"-"`
 	// Return only keys that belong to this service account.
 	ServiceAccountID param.Opt[string] `query:"service_account_id,omitzero" json:"-"`
+	// Return only keys restricted to source IP networks: keys that carry
+	// source_networks (the creation-time restriction), or keys whose policy conditions
+	// every statement on source_ip. false returns only keys usable from any network.
+	// Unset returns both, which is the behavior of every prior version.
+	SourceIPRestricted param.Opt[bool] `query:"source_ip_restricted,omitzero" json:"-"`
 	// Return only keys that act as a user, or only keys that act as a service account.
 	//
 	// Any of "user", "service_account".

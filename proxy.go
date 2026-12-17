@@ -84,7 +84,7 @@ func (r *ProxyService) Update(ctx context.Context, idOrName string, body ProxyUp
 }
 
 // List proxies in the resolved project.
-func (r *ProxyService) List(ctx context.Context, query ProxyListParams, opts ...option.RequestOption) (res *pagination.OffsetPagination[ProxyListResponse], err error) {
+func (r *ProxyService) List(ctx context.Context, query ProxyListParams, opts ...option.RequestOption) (res *pagination.PageTokenPagination[ProxyListResponse], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
@@ -102,8 +102,8 @@ func (r *ProxyService) List(ctx context.Context, query ProxyListParams, opts ...
 }
 
 // List proxies in the resolved project.
-func (r *ProxyService) ListAutoPaging(ctx context.Context, query ProxyListParams, opts ...option.RequestOption) *pagination.OffsetPaginationAutoPager[ProxyListResponse] {
-	return pagination.NewOffsetPaginationAutoPager(r.List(ctx, query, opts...))
+func (r *ProxyService) ListAutoPaging(ctx context.Context, query ProxyListParams, opts ...option.RequestOption) *pagination.PageTokenPaginationAutoPager[ProxyListResponse] {
+	return pagination.NewPageTokenPaginationAutoPager(r.List(ctx, query, opts...))
 }
 
 // Soft delete a proxy. Session records referencing it are not modified. If egress
@@ -1781,14 +1781,17 @@ type ProxyListParams struct {
 	// ISP proxies are matched: the ip_address shown on other proxy types is a one-time
 	// observation, not a stable identity.
 	IPAddress param.Opt[string] `query:"ip_address,omitzero" json:"-"`
-	// Limit the number of proxies to return.
+	// Limit the number of proxies to return. Up to 1000.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	// Exact-match filter on proxy name using the database collation. In production,
 	// matching is case- and accent-insensitive. Names are not required to be unique,
 	// so multiple proxies may match.
 	Name param.Opt[string] `query:"name,omitzero" json:"-"`
-	// Offset the number of proxies to return.
+	// Offset the number of proxies to return. Ignored when page_token is set. Prefer
+	// page_token for paging through results.
 	Offset param.Opt[int64] `query:"offset,omitzero" json:"-"`
+	// Page token from X-Next-Page-Token for the next page of results.
+	PageToken param.Opt[string] `query:"page_token,omitzero" json:"-"`
 	// Case-insensitive substring match against proxy name, host, or IP address. IDs
 	// match by exact value.
 	Query param.Opt[string] `query:"query,omitzero" json:"-"`

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.163.0](https://github.com/kernel/kernel-go-sdk/compare/v0.162.0...v0.163.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* page proxies.list by page token. `client.Proxies.List` now returns `*pagination.PageTokenPagination[ProxyListResponse]` and `ListAutoPaging` returns `*pagination.PageTokenPaginationAutoPager[ProxyListResponse]`, instead of the offset pagination types. Auto-pagination follows `X-Next-Page-Token`; `Limit`, `Offset`, `Items` and auto-paging keep working.
+
+### Features
+
+* Add a source_ip_restricted filter to the API keys list ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Align browser location before switching proxies ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Cap every GET /proxies page at 1000 ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Collect TOTP secrets in the hosted vault form with a confirmation code ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Give new personal API keys a source IP allowlist by default ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Load and save browser profiles on macOS ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Open continuous audit log export to all active paid plans ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* page proxies.list by page token ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Record Kernel staff resource changes in the customer audit log ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+* Return 410 session_gone for replay start/stop on deleted browsers ([0f0cdda](https://github.com/kernel/kernel-go-sdk/commit/0f0cdda86be00484949c48a4ac38afe599bc6699))
+
 ## [0.162.0](https://github.com/kernel/kernel-go-sdk/compare/v0.161.0...v0.162.0) (2026-12-12)
 
 
