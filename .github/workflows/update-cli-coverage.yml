@@ -46,6 +46,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      id-token: write
     outputs:
       sha: ${{ steps.sdk-version.outputs.sha }}
       version: ${{ steps.sdk-version.outputs.version }}
@@ -56,10 +57,12 @@ jobs:
     steps:
       - name: Generate API read token
         id: api-read-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ secrets.ADMIN_APP_ID }}
-          private-key: ${{ secrets.ADMIN_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.ADMIN_APP_CLIENT_ID }}
+          # Release runs are tagged, which a workload federation policy cannot match, so they still
+          # use the stored key; other runs authenticate with the job's OIDC token.
+          private-key: ${{ github.event_name == 'release' && secrets.ADMIN_APP_PRIVATE_KEY || '' }}
           owner: kernel
           repositories: kernel
           permission-contents: read
@@ -671,6 +674,9 @@ jobs:
           retention-days: 7
 
   publish:
+    permissions:
+      contents: read
+      id-token: write
     needs: [prefetch, generate]
     if: needs.generate.outputs.changed == 'true'
     runs-on: ubuntu-latest
@@ -732,10 +738,12 @@ jobs:
 
       - name: Generate CLI publishing token
         id: publish-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ secrets.ADMIN_APP_ID }}
-          private-key: ${{ secrets.ADMIN_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.ADMIN_APP_CLIENT_ID }}
+          # Release runs are tagged, which a workload federation policy cannot match, so they still
+          # use the stored key; other runs authenticate with the job's OIDC token.
+          private-key: ${{ github.event_name == 'release' && secrets.ADMIN_APP_PRIVATE_KEY || '' }}
           owner: kernel
           repositories: cli
           permission-contents: write
