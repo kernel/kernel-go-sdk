@@ -3244,7 +3244,8 @@ const (
 // trigger site behavior. It is not atomic: completed steps are not rolled back.
 // Fill does not consume the item, so a failed or indeterminate fill is safe to
 // retry. A retry right after an indeterminate fill may wait up to 15 seconds for
-// the earlier attempt's browser lock to expire.
+// the earlier attempt's browser lock to expire, and can still get a 409 conflict
+// for up to a minute while the browser's host finishes it.
 //
 // Secret values are never returned or included in operation logs, traces, audit
 // events, or error details. This does not prevent an agent with unrestricted
@@ -3296,7 +3297,7 @@ const (
 type FillVaultItemOperationResult struct {
 	// One result per request binding, in request order; empty when the fill used no
 	// bindings. After the first failed or unknown field, all remaining fields are
-	// not_attempted.
+	// not_attempted. If the whole result is lost, every field is unknown.
 	Fields []VaultFillFieldResult `json:"fields" api:"required"`
 	// Completed when the fill finished. Failed when execution stopped with known
 	// outcomes. Unknown when an outcome cannot be determined. Completed means values
@@ -10888,7 +10889,8 @@ type VaultItemPerformOperationParams struct {
 	// trigger site behavior. It is not atomic: completed steps are not rolled back.
 	// Fill does not consume the item, so a failed or indeterminate fill is safe to
 	// retry. A retry right after an indeterminate fill may wait up to 15 seconds for
-	// the earlier attempt's browser lock to expire.
+	// the earlier attempt's browser lock to expire, and can still get a 409 conflict
+	// for up to a minute while the browser's host finishes it.
 	//
 	// Secret values are never returned or included in operation logs, traces, audit
 	// events, or error details. This does not prevent an agent with unrestricted
