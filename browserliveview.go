@@ -59,7 +59,8 @@ func (r *BrowserLiveViewService) New(ctx context.Context, idOrName string, body 
 
 type BrowserLiveView struct {
 	// `read` shows the browser without accepting input. `control` also lets the viewer
-	// drive the browser through the live view.
+	// drive the browser through the live view. Read-only links cannot connect to older
+	// macOS browser images.
 	//
 	// Any of "read", "control".
 	Scope BrowserLiveViewScope `json:"scope" api:"required"`
@@ -88,7 +89,8 @@ type BrowserLiveViewRequestParam struct {
 	// deleted.
 	TtlSeconds param.Opt[int64] `json:"ttl_seconds,omitzero"`
 	// `read` shows the browser without accepting input. `control` also lets the viewer
-	// drive the browser through the live view.
+	// drive the browser through the live view. Read-only links cannot connect to older
+	// macOS browser images.
 	//
 	// Any of "read", "control".
 	Scope BrowserLiveViewScope `json:"scope,omitzero"`
@@ -104,7 +106,8 @@ func (r *BrowserLiveViewRequestParam) UnmarshalJSON(data []byte) error {
 }
 
 // `read` shows the browser without accepting input. `control` also lets the viewer
-// drive the browser through the live view.
+// drive the browser through the live view. Read-only links cannot connect to older
+// macOS browser images.
 type BrowserLiveViewScope string
 
 const (
