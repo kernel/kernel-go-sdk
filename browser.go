@@ -2489,9 +2489,8 @@ type BrowserNewParams struct {
 	ChromePolicy map[string]any `json:"chrome_policy,omitzero"`
 	// List of browser extensions to load into the session. Provide each by id or name.
 	Extensions []shared.BrowserExtensionParam `json:"extensions,omitzero"`
-	// Closed beta: contact Kernel to enable fingerprint overrides for your
-	// organization. Overrides browser attributes presented to websites for this
-	// session. Supports linux and macos and requires challenge_handling.enabled=true,
+	// Beta. Overrides browser attributes presented to websites for this session.
+	// Supports linux and macos and requires challenge_handling.enabled=true,
 	// headless=false, gpu=false, and default memory. Omit to preserve the default
 	// browser behavior.
 	Fingerprint BrowserFingerprintParam `json:"fingerprint,omitzero"`
