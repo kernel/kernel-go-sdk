@@ -221,16 +221,17 @@ func (r *VaultEcEncryptionKeyJwk) UnmarshalJSON(data []byte) error {
 }
 
 // VaultEncryptionKeyUnion contains all possible properties and values from
-// [VaultEcEncryptionKey], [VaultRsaEncryptionKey].
+// [VaultEcEncryptionKey], [VaultRsaEncryptionKey], [VaultHpkeEncryptionKey].
 //
 // Use the [VaultEncryptionKeyUnion.AsAny] method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type VaultEncryptionKeyUnion struct {
-	// Any of "ECDH-ES", "RSA-OAEP-256".
+	// Any of "ECDH-ES", "RSA-OAEP-256", "HPKE-ML-KEM-768".
 	Alg string `json:"alg"`
 	Enc string `json:"enc"`
-	// This field is a union of [VaultEcEncryptionKeyJwk], [VaultRsaEncryptionKeyJwk]
+	// This field is a union of [VaultEcEncryptionKeyJwk], [VaultRsaEncryptionKeyJwk],
+	// [VaultHpkeEncryptionKeyJwk]
 	Jwk  VaultEncryptionKeyUnionJwk `json:"jwk"`
 	Kid  string                     `json:"kid"`
 	JSON struct {
@@ -249,14 +250,16 @@ type anyVaultEncryptionKey interface {
 	implVaultEncryptionKeyUnion()
 }
 
-func (VaultEcEncryptionKey) implVaultEncryptionKeyUnion()  {}
-func (VaultRsaEncryptionKey) implVaultEncryptionKeyUnion() {}
+func (VaultEcEncryptionKey) implVaultEncryptionKeyUnion()   {}
+func (VaultRsaEncryptionKey) implVaultEncryptionKeyUnion()  {}
+func (VaultHpkeEncryptionKey) implVaultEncryptionKeyUnion() {}
 
 // Use the following switch statement to find the correct variant
 //
 //	switch variant := VaultEncryptionKeyUnion.AsAny().(type) {
 //	case kernel.VaultEcEncryptionKey:
 //	case kernel.VaultRsaEncryptionKey:
+//	case kernel.VaultHpkeEncryptionKey:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -266,6 +269,8 @@ func (u VaultEncryptionKeyUnion) AsAny() anyVaultEncryptionKey {
 		return u.AsEcdhEs()
 	case "RSA-OAEP-256":
 		return u.AsRsaOaep256()
+	case "HPKE-ML-KEM-768":
+		return u.AsHpkeMlKem768()
 	}
 	return nil
 }
@@ -276,6 +281,11 @@ func (u VaultEncryptionKeyUnion) AsEcdhEs() (v VaultEcEncryptionKey) {
 }
 
 func (u VaultEncryptionKeyUnion) AsRsaOaep256() (v VaultRsaEncryptionKey) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u VaultEncryptionKeyUnion) AsHpkeMlKem768() (v VaultHpkeEncryptionKey) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -304,7 +314,11 @@ type VaultEncryptionKeyUnionJwk struct {
 	// This field is from variant [VaultRsaEncryptionKeyJwk].
 	E string `json:"e"`
 	// This field is from variant [VaultRsaEncryptionKeyJwk].
-	N    string `json:"n"`
+	N string `json:"n"`
+	// This field is from variant [VaultHpkeEncryptionKeyJwk].
+	Alg string `json:"alg"`
+	// This field is from variant [VaultHpkeEncryptionKeyJwk].
+	Pub  string `json:"pub"`
 	JSON struct {
 		Crv respjson.Field
 		Kty respjson.Field
@@ -312,11 +326,80 @@ type VaultEncryptionKeyUnionJwk struct {
 		Y   respjson.Field
 		E   respjson.Field
 		N   respjson.Field
+		Alg respjson.Field
+		Pub respjson.Field
 		raw string
 	} `json:"-"`
 }
 
 func (r *VaultEncryptionKeyUnionJwk) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Outside JOSE, use HPKE base mode with ML-KEM-768, HKDF-SHA256 and AES-256-GCM.
+// Use a fresh sender per field, empty AAD and UTF-8 info
+// "kernel.vault.credential.hpke-v1." followed by kid. Send hpke-v1.<kid>.<payload>
+// as encrypted_value, where payload is unpadded base64url of the 1088-byte
+// encapsulation followed by the ciphertext including its tag.
+type VaultHpkeEncryptionKey struct {
+	// Any of "HPKE-ML-KEM-768".
+	Alg VaultHpkeEncryptionKeyAlg `json:"alg" api:"required"`
+	// Any of "A256GCM".
+	Enc VaultHpkeEncryptionKeyEnc `json:"enc" api:"required"`
+	// ML-KEM-768 encapsulation key in the AKP format supported by hpke-js.
+	Jwk VaultHpkeEncryptionKeyJwk `json:"jwk" api:"required"`
+	// Vault key ID used in the HPKE envelope and info.
+	Kid string `json:"kid" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Alg         respjson.Field
+		Enc         respjson.Field
+		Jwk         respjson.Field
+		Kid         respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r VaultHpkeEncryptionKey) RawJSON() string { return r.JSON.raw }
+func (r *VaultHpkeEncryptionKey) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type VaultHpkeEncryptionKeyAlg string
+
+const (
+	VaultHpkeEncryptionKeyAlgHpkeMlKem768 VaultHpkeEncryptionKeyAlg = "HPKE-ML-KEM-768"
+)
+
+type VaultHpkeEncryptionKeyEnc string
+
+const (
+	VaultHpkeEncryptionKeyEncA256Gcm VaultHpkeEncryptionKeyEnc = "A256GCM"
+)
+
+// ML-KEM-768 encapsulation key in the AKP format supported by hpke-js.
+type VaultHpkeEncryptionKeyJwk struct {
+	// Any of "ML-KEM-768".
+	Alg string `json:"alg" api:"required"`
+	// Any of "AKP".
+	Kty string `json:"kty" api:"required"`
+	// Unpadded base64url of the 1184-byte public key.
+	Pub string `json:"pub" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Alg         respjson.Field
+		Kty         respjson.Field
+		Pub         respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r VaultHpkeEncryptionKeyJwk) RawJSON() string { return r.JSON.raw }
+func (r *VaultHpkeEncryptionKeyJwk) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -405,9 +488,10 @@ func (r VaultListParams) URLQuery() (v url.Values, err error) {
 }
 
 type VaultGetEncryptionKeyParams struct {
-	// Request RSA-OAEP-256 for browser-encrypted credential values.
+	// Request RSA-OAEP-256 for compact JWE or HPKE-ML-KEM-768 for the hpke-v1
+	// envelope.
 	//
-	// Any of "ECDH-ES", "RSA-OAEP-256".
+	// Any of "ECDH-ES", "RSA-OAEP-256", "HPKE-ML-KEM-768".
 	Alg VaultGetEncryptionKeyParamsAlg `query:"alg,omitzero" json:"-"`
 	paramObj
 }
@@ -421,12 +505,14 @@ func (r VaultGetEncryptionKeyParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// Request RSA-OAEP-256 for browser-encrypted credential values.
+// Request RSA-OAEP-256 for compact JWE or HPKE-ML-KEM-768 for the hpke-v1
+// envelope.
 type VaultGetEncryptionKeyParamsAlg string
 
 const (
-	VaultGetEncryptionKeyParamsAlgEcdhEs     VaultGetEncryptionKeyParamsAlg = "ECDH-ES"
-	VaultGetEncryptionKeyParamsAlgRsaOaep256 VaultGetEncryptionKeyParamsAlg = "RSA-OAEP-256"
+	VaultGetEncryptionKeyParamsAlgEcdhEs       VaultGetEncryptionKeyParamsAlg = "ECDH-ES"
+	VaultGetEncryptionKeyParamsAlgRsaOaep256   VaultGetEncryptionKeyParamsAlg = "RSA-OAEP-256"
+	VaultGetEncryptionKeyParamsAlgHpkeMlKem768 VaultGetEncryptionKeyParamsAlg = "HPKE-ML-KEM-768"
 )
 
 type VaultUpsertParams struct {
