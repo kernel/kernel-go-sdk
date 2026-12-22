@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.165.0](https://github.com/kernel/kernel-go-sdk/compare/v0.164.0...v0.165.0) (2026-12-22)
+
+
+### Features
+
+* Allow read-only macOS live view on supported images ([a563f52](https://github.com/kernel/kernel-go-sdk/commit/a563f520811b07f1475fcbecdf6fcf4a614d0cf4))
+* chore(stlc): seal custom-code tracking files ([2112c4b](https://github.com/kernel/kernel-go-sdk/commit/2112c4be0af2613b3074883e6f807c8d783957aa))
+* Describe browser fingerprints as a beta, not a closed beta ([e49e530](https://github.com/kernel/kernel-go-sdk/commit/e49e5303bb7419dbb8b56710d6582e1a2e8857bb))
+* Gate new managed auth connections behind the create flag ([4696d81](https://github.com/kernel/kernel-go-sdk/commit/4696d81cb48e09f8f4e6484a51bcb9de3696ef83))
+* Run vault fill CDP keystroke loop in metro-api ([4fa2ddf](https://github.com/kernel/kernel-go-sdk/commit/4fa2ddfeba7c4177cd7aa6d0ce9f712f70c80c42))
+* Speed up API tests with isolated database fixtures and earlier scheduling ([6e137ef](https://github.com/kernel/kernel-go-sdk/commit/6e137ef45fc23f0a9b43dfdbcaa127d250af704f))
+
 ## [0.164.0](https://github.com/kernel/kernel-go-sdk/compare/v0.163.0...v0.164.0) (2026-12-17)
 
 
