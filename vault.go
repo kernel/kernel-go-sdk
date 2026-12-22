@@ -316,9 +316,9 @@ type VaultEncryptionKeyUnionJwk struct {
 	// This field is from variant [VaultRsaEncryptionKeyJwk].
 	N string `json:"n"`
 	// This field is from variant [VaultHpkeEncryptionKeyJwk].
-	Alg string `json:"alg"`
+	Alg string `json:"alg,omitempty"`
 	// This field is from variant [VaultHpkeEncryptionKeyJwk].
-	Pub  string `json:"pub"`
+	Pub  string `json:"pub,omitempty"`
 	JSON struct {
 		Crv respjson.Field
 		Kty respjson.Field
