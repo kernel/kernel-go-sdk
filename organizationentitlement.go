@@ -79,9 +79,12 @@ type OrgEntitlementsFeatures struct {
 	FileIo              OrgEntitlementsFeaturesFileIo              `json:"file_io" api:"required"`
 	GPU                 OrgEntitlementsFeaturesGPU                 `json:"gpu" api:"required"`
 	ManagedAuth         OrgEntitlementsFeaturesManagedAuth         `json:"managed_auth" api:"required"`
-	ManagedProxies      OrgEntitlementsFeaturesManagedProxies      `json:"managed_proxies" api:"required"`
-	Profiles            OrgEntitlementsFeaturesProfiles            `json:"profiles" api:"required"`
-	ProxyBypassHosts    OrgEntitlementsFeaturesProxyBypassHosts    `json:"proxy_bypass_hosts" api:"required"`
+	// Whether the organization can create managed auth connections, using the same
+	// access check as POST /auth/connections.
+	ManagedAuthCreate OrgEntitlementsFeaturesManagedAuthCreate `json:"managed_auth_create" api:"required"`
+	ManagedProxies    OrgEntitlementsFeaturesManagedProxies    `json:"managed_proxies" api:"required"`
+	Profiles          OrgEntitlementsFeaturesProfiles          `json:"profiles" api:"required"`
+	ProxyBypassHosts  OrgEntitlementsFeaturesProxyBypassHosts  `json:"proxy_bypass_hosts" api:"required"`
 	// Whether the Search API is enabled for the organization by its rollout feature
 	// flag.
 	Search OrgEntitlementsFeaturesSearch `json:"search" api:"required"`
@@ -99,6 +102,7 @@ type OrgEntitlementsFeatures struct {
 		FileIo              respjson.Field
 		GPU                 respjson.Field
 		ManagedAuth         respjson.Field
+		ManagedAuthCreate   respjson.Field
 		ManagedProxies      respjson.Field
 		Profiles            respjson.Field
 		ProxyBypassHosts    respjson.Field
@@ -286,6 +290,25 @@ type OrgEntitlementsFeaturesManagedAuth struct {
 // Returns the unmodified JSON received from the API
 func (r OrgEntitlementsFeaturesManagedAuth) RawJSON() string { return r.JSON.raw }
 func (r *OrgEntitlementsFeaturesManagedAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Whether the organization can create managed auth connections, using the same
+// access check as POST /auth/connections.
+type OrgEntitlementsFeaturesManagedAuthCreate struct {
+	// Whether the organization is entitled to use this feature.
+	Enabled bool `json:"enabled" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Enabled     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OrgEntitlementsFeaturesManagedAuthCreate) RawJSON() string { return r.JSON.raw }
+func (r *OrgEntitlementsFeaturesManagedAuthCreate) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
