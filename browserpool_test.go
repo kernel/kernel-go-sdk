@@ -380,7 +380,11 @@ func TestBrowserPoolAcquireWithOptionalParams(t *testing.T) {
 		"id_or_name",
 		kernel.BrowserPoolAcquireParams{
 			AcquireTimeoutSeconds: kernel.Int(0),
-			Name:                  kernel.String("checkout-flow-1"),
+			Location: kernel.BrowserLocationRequestParam{
+				Locale:   kernel.String("en-US"),
+				Timezone: kernel.String("America/Los_Angeles"),
+			},
+			Name: kernel.String("checkout-flow-1"),
 			Profile: shared.BrowserProfileParam{
 				ID:          kernel.String("id"),
 				Name:        kernel.String("name"),
@@ -442,6 +446,10 @@ func TestBrowserPoolAcquireWithOptionalParams(t *testing.T) {
 					Enabled: kernel.Bool(true),
 				},
 			},
+			Vaults: []kernel.VaultReferenceParam{{
+				ID:   kernel.String("id"),
+				Name: kernel.String("x"),
+			}},
 		},
 	)
 	if err != nil {
