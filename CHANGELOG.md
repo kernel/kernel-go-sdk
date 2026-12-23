@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.167.0](https://github.com/kernel/kernel-go-sdk/compare/v0.165.0...v0.167.0) (2026-12-23)
+
+
+### Features
+
+* Support vaults and location on browser pool acquire ([6ba28c8](https://github.com/kernel/kernel-go-sdk/commit/6ba28c8465774c00646b1449498eef039647061d))
+
+
+### Chores
+
+* sync SDK version to 0.167.0 ([72552b7](https://github.com/kernel/kernel-go-sdk/commit/72552b72790a40d287ffbb59612b29e632a1a64f))
+
 ## [0.165.0](https://github.com/kernel/kernel-go-sdk/compare/v0.164.0...v0.165.0) (2026-12-22)
 
 
